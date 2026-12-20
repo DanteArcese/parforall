@@ -1,6 +1,7 @@
 package app.parforall.data.db
 
 import androidx.room.Entity
+import kotlinx.serialization.Serializable
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -8,6 +9,7 @@ import app.parforall.domain.geo.LatLng
 
 enum class CourseSource { MANUAL, OSM }
 
+@Serializable
 @Entity(tableName = "courses")
 data class CourseEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -24,6 +26,7 @@ data class CourseEntity(
     val updatedAt: Long = System.currentTimeMillis(),
 )
 
+@Serializable
 @Entity(
     tableName = "holes",
     primaryKeys = ["courseId", "number"],
@@ -49,6 +52,7 @@ data class HoleEntity(
 
 enum class FeatureType { HOLE_PATH, GREEN, TEE, FAIRWAY, BUNKER, WATER, LATERAL_WATER, ROUGH, OTHER }
 
+@Serializable
 @Entity(
     tableName = "course_features",
     foreignKeys = [ForeignKey(CourseEntity::class, ["id"], ["courseId"], onDelete = ForeignKey.CASCADE)],
@@ -59,12 +63,13 @@ data class CourseFeatureEntity(
     val courseId: Long,
     /** Hole the feature belongs to, or null when it isn't tied to one hole. */
     val holeNumber: Int? = null,
-    val type: FeatureType,
+    val type: FeatureType = FeatureType.OTHER,
     val name: String = "",
     val points: List<LatLng>,
     val closed: Boolean,
 )
 
+@Serializable
 @Entity(
     tableName = "tee_sets",
     foreignKeys = [ForeignKey(CourseEntity::class, ["id"], ["courseId"], onDelete = ForeignKey.CASCADE)],

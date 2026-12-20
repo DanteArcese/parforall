@@ -30,7 +30,7 @@ Milestones are in priority order; each item is a GitHub issue.
 - [x] #16 Share a round
 
 ## M6 Own your data and polish
-- [ ] #17 Backup, restore and CSV export
+- [x] #17 Backup, restore and CSV export
 - [ ] #18 In-app feedback, about screen and attributions
 - [ ] #19 On-course polish: keep screen on, battery-friendly GPS, themes and big buttons
 

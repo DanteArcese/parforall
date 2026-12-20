@@ -1,6 +1,7 @@
 package app.parforall.data.db
 
 import androidx.room.Entity
+import kotlinx.serialization.Serializable
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -16,6 +17,7 @@ enum class Lie { TEE, FAIRWAY, ROUGH, SAND, RECOVERY, GREEN }
 
 enum class ClubType { DRIVER, WOOD, HYBRID, IRON, WEDGE, PUTTER }
 
+@Serializable
 @Entity(tableName = "players")
 data class PlayerEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -30,6 +32,7 @@ data class PlayerEntity(
  * A round. Pars and stroke indexes are copied from the course when the round starts, so
  * later course edits never rewrite history.
  */
+@Serializable
 @Entity(
     tableName = "rounds",
     foreignKeys = [ForeignKey(CourseEntity::class, ["id"], ["courseId"], onDelete = ForeignKey.SET_NULL)],
@@ -56,6 +59,7 @@ data class RoundEntity(
     val notes: String = "",
 )
 
+@Serializable
 @Entity(
     tableName = "round_players",
     foreignKeys = [
@@ -85,6 +89,7 @@ data class RoundPlayerEntity(
     val playingHandicap: Int? = null,
 )
 
+@Serializable
 @Entity(
     tableName = "hole_scores",
     primaryKeys = ["roundPlayerId", "holeNumber"],
@@ -102,15 +107,17 @@ data class HoleScoreEntity(
     val firstPuttFeet: Int? = null,
 )
 
+@Serializable
 @Entity(tableName = "clubs")
 data class ClubEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
-    val type: ClubType,
+    val type: ClubType = ClubType.IRON,
     val sortOrder: Int = 0,
     val active: Boolean = true,
 )
 
+@Serializable
 @Entity(
     tableName = "shots",
     foreignKeys = [

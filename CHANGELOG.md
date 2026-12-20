@@ -3,6 +3,12 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.17 — Backup, restore and CSV export (#17)
+- Settings → Your data: back up everything (players, clubs, courses, rounds, shots) to one JSON file saved wherever you choose, and restore it on any phone.
+- Restore shows what will be added or replaced before anything changes, and restoring the same file twice doesn't create duplicates.
+- Export your finished rounds as a CSV spreadsheet.
+- The backup format is documented in docs/BACKUP_FORMAT.md, with a starter prompt for analysing your game with an AI assistant.
+
 ## 0.16 — Share a round (#16)
 - Share button on the round summary: send your scorecard as a picture (birdies circled, bogeys boxed, every player) or as plain text, with any app you pick.
 - Nothing is uploaded by Par For All; the picture is kept only in the app's private cache until you share the next one.
