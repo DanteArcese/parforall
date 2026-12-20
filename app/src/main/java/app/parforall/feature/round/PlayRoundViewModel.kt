@@ -58,6 +58,14 @@ class PlayRoundViewModel(val roundId: Long, private val c: AppContainer) : ViewM
         s.copy(putts = Scoring.stepPutts(s.putts, s.strokes, delta))
     }
 
+    /**
+     * Steps the first-putt distance through common values (feet). From empty, + starts at
+     * 10 ft; − below the shortest value clears it.
+     */
+    fun stepFirstPutt(rp: Long, hole: Int, delta: Int) = updateScore(rp, hole) { s ->
+        s.copy(firstPuttFeet = nextFirstPutt(s.firstPuttFeet, delta))
+    }
+
     fun setFairway(rp: Long, hole: Int, f: FairwayResult?) = updateScore(rp, hole) { it.copy(fairway = f) }
     fun stepPenalties(rp: Long, hole: Int, delta: Int) = updateScore(rp, hole) { it.copy(penalties = (it.penalties + delta).coerceIn(0, 9)) }
     fun stepSand(rp: Long, hole: Int, delta: Int) = updateScore(rp, hole) { it.copy(sandShots = (it.sandShots + delta).coerceIn(0, 9)) }
@@ -72,5 +80,15 @@ class PlayRoundViewModel(val roundId: Long, private val c: AppContainer) : ViewM
 
     fun discard(then: () -> Unit) {
         viewModelScope.launch { c.rounds.delete(roundId); then() }
+    }
+
+    companion object {
+        val FIRST_PUTT_FEET = listOf(2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80)
+
+        fun nextFirstPutt(current: Int?, delta: Int): Int? {
+            if (current == null) return if (delta > 0) 10 else null
+            val i = FIRST_PUTT_FEET.indexOfFirst { it >= current }.takeIf { it >= 0 } ?: FIRST_PUTT_FEET.lastIndex
+            return FIRST_PUTT_FEET.getOrNull((i + delta).coerceAtMost(FIRST_PUTT_FEET.lastIndex))
+        }
     }
 }

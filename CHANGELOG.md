@@ -3,6 +3,11 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.13 — Strokes gained (#13)
+- Strokes gained off the tee, on approach, around the green and putting, per round (on the round summary) and averaged on the Stats tab, with a plain explanation.
+- Uses the shots you mark on the GPS card and the putts you enter; an optional "First putt" distance on each hole makes putting more accurate.
+- The baseline is an approximate one written for this app: best for finding your weakest area, not for comparing with tour statistics.
+
 ## Fixes
 - Finding courses near you no longer fails at once when OpenStreetMap's server is overloaded (error 502, 503, 504 or 429): the app waits and tries twice more, then suggests searching by name.
 
