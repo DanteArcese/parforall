@@ -35,7 +35,7 @@ private fun GeoPoint.latLng() = LatLng(latitude, longitude)
  * lines between them, distance rings and labels. With [focus] the map closes in on those
  * points (the green); without it, it frames the whole hole. [greenMarks] are the front and back
  * of the green. [holePath] is this hole's centerline: the map frames this hole only, though
- * the whole course is drawn.
+ * the whole course is drawn. [trace] is a shape being traced, drawn as an outline with its points.
  */
 @Composable
 fun HoleMapView(
@@ -55,6 +55,7 @@ fun HoleMapView(
     focus: List<LatLng>? = null,
     greenMarks: List<LatLng> = emptyList(),
     holePath: List<LatLng> = emptyList(),
+    trace: List<LatLng> = emptyList(),
 ) {
     val context = LocalContext.current
     val tap = rememberUpdatedState(onTap)
@@ -111,6 +112,11 @@ fun HoleMapView(
         if (from != null && target == null && green != null) dynamic += line(listOf(from, green), palette.toGreen, density)
         rings.forEach { r -> dynamic += labelMarker(m, MapLabel(r.labelAt, listOf(r.label), MapLabel.Kind.RING, anchorX = 0f), palette) }
         labels.forEach { l -> dynamic += labelMarker(m, l, palette) }
+        if (trace.isNotEmpty()) {
+            val outline = if (trace.size >= 3) trace + trace.first() else trace
+            dynamic += line(outline, LineStyle(palette.target.fill, 3f), density)
+            trace.forEach { dynamic += dot(m, it, palette.target.copy(size = palette.target.size / 2)) }
+        }
         greenMarks.forEach { dynamic += dot(m, it, palette.pin.copy(size = palette.pin.size * 2 / 3)) }
         green?.let { dynamic += dot(m, it, palette.pin) }
         me?.let { dynamic += dot(m, it, palette.me) }

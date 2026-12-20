@@ -12,12 +12,12 @@ The file is plain text. Nothing is uploaded by Par For All; you choose where it 
 | Field | Meaning |
 |---|---|
 | `format` | Always `"parforall-backup"`. Files without it are refused. |
-| `version` | Format version, currently `1`. A file from a newer version asks you to update the app. |
+| `version` | Format version, currently `2`. A file from a newer version asks you to update the app. Version 1 files still load (see below). |
 | `exportedAt` | When the file was made, in milliseconds since 1970 (UTC). |
 | `appVersion` | App version that made it. |
 | `players` | People: `name`, `isMe`, `handicapIndex` (or null). |
 | `clubs` | Your bag: `name`, `type` (`DRIVER`, `WOOD`, `HYBRID`, `IRON`, `WEDGE`, `PUTTER`), `sortOrder`, `active`. |
-| `courses` | Each with `course`, `holes`, `tees`, `features`. |
+| `courses` | Each with `course`, `holes`, `tees`, `features`. A feature's `edited` is `true` for shapes traced in the app (added in version 2; missing means `false`). |
 | `rounds` | Each with `round` and `players`; each player has `player`, `scores`, `shots`. |
 
 Field names inside each record match the app's database tables, described in
@@ -49,7 +49,7 @@ A file that can't be read at all gets a plain explanation instead.
 ```json
 {
   "format": "parforall-backup",
-  "version": 1,
+  "version": 2,
   "exportedAt": 1766246400000,
   "appVersion": "0.1.30",
   "players": [{ "id": 1, "name": "Me", "isMe": true, "handicapIndex": 14.2 }],

@@ -127,4 +127,68 @@ class HoleMapTest {
         compose.onNodeWithContentDescription("Back").performClick()
         assertThat(leftOn).isEqualTo(2)
     }
+
+    @Test fun traceModeOffersKindsAndNeedsThreePoints() {
+        val c = testContainer()
+        show(c, c.mapTestRound(UK_TEE))
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Trace")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Trace").performClick()
+        compose.onNodeWithText("Trace a shape").assertExists()
+        compose.onNodeWithText("Penalty area").performScrollTo().performClick()
+        compose.onNodeWithText("Tap the map at points around the edge of the penalty area", substring = true).assertExists()
+        compose.onNodeWithText("Finish").assertIsNotEnabled()
+        compose.onNodeWithText("Undo point").assertIsNotEnabled()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("Trace").assertExists()
+        compose.onNodeWithText("Trace a shape").assertDoesNotExist()
+    }
+
+    /** Taps the osmdroid map [dx], [dy] pixels from its center, as a finger would. */
+    private fun tapMap(root: android.view.View, dx: Float, dy: Float) {
+        fun find(v: android.view.View): org.osmdroid.views.MapView? = v as? org.osmdroid.views.MapView
+            ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) } }
+        compose.runOnIdle {
+            val m = find(root)!!
+            val x = m.width / 2f + dx; val y = m.height / 2f + dy
+            val t = android.os.SystemClock.uptimeMillis()
+            m.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, x, y, 0))
+            m.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 50, android.view.MotionEvent.ACTION_UP, x, y, 0))
+        }
+        // Single taps are confirmed once the double-tap window has passed.
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(400, java.util.concurrent.TimeUnit.MILLISECONDS)
+        compose.waitForIdle()
+    }
+
+    @Test fun tracingABunkerSavesItAndItCanBeDeleted() {
+        val c = testContainer()
+        val round = c.mapTestRound(UK_TEE)
+        var root: android.view.View? = null
+        compose.setContent {
+            root = androidx.compose.ui.platform.LocalView.current.rootView
+            CompositionLocalProvider(LocalAppContainer provides c) { HoleMapScreen(round, 1, onBack = {}) }
+        }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Trace")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Trace").performClick()
+        compose.onNodeWithText("Bunker").performClick()
+        tapMap(root!!, -40f, -40f)
+        tapMap(root!!, 40f, -40f)
+        compose.onNodeWithText("2 points. Keep tapping around the edge, then Finish.").assertExists()
+        tapMap(root!!, 40f, 40f)
+        tapMap(root!!, 0f, 120f)
+        compose.onNodeWithText("Undo point").performClick()
+        compose.onNodeWithText("3 points. Keep tapping around the edge, then Finish.").assertExists()
+        compose.onNodeWithText("Finish").performClick()
+        val course = runBlocking { c.rounds.details(round)!!.round.courseId!! }
+        compose.waitUntil(5_000) { runBlocking { c.courses.features(course) }.any { it.edited } }
+        val traced = runBlocking { c.courses.features(course) }.single { it.edited }
+        assertThat(traced.type).isEqualTo(FeatureType.BUNKER)
+        assertThat(traced.holeNumber).isEqualTo(1)
+        assertThat(traced.points).hasSize(3)
+
+        // Tapping inside it offers to delete it.
+        tapMap(root!!, 20f, -20f)
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("You traced this bunker.")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Delete shape").performClick()
+        compose.waitUntil(5_000) { runBlocking { c.courses.features(course) }.none { it.edited } }
+    }
 }

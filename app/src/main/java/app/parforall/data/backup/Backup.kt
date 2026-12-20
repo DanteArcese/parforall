@@ -31,7 +31,7 @@ data class Backup(
 ) {
     companion object {
         const val FORMAT = "parforall-backup"
-        const val VERSION = 1
+        const val VERSION = 2
     }
 }
 

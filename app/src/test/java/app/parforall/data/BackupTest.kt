@@ -35,6 +35,7 @@ class BackupTest {
             c.courses.replaceFeatures(course, listOf(
                 CourseFeatureEntity(courseId = course, holeNumber = 1, type = FeatureType.GREEN, points = listOf(LatLng(1.0, 2.0), LatLng(1.1, 2.1), LatLng(1.0, 2.2)), closed = true),
             ))
+            c.courses.addTracedFeature(course, 2, FeatureType.BUNKER, listOf(LatLng(1.2, 2.0), LatLng(1.21, 2.0), LatLng(1.21, 2.01)))
             c.players.save(PlayerEntity(name = "Sam", handicapIndex = 12.5))
             c.players.me().let { c.players.save(it.copy(handicapIndex = 3.2)) }
             val round = c.playTestRound(course, strokes = 4, finish = true, startedAt = 1_700_000_000_000)
@@ -103,7 +104,9 @@ class BackupTest {
         assertThat(a.rounds.allDetailsForTest()).hasSize(1)
         assertThat(a.database.courses().allCourses()).hasSize(1)
         assertThat(a.database.players().all()).hasSize(2)
-        assertThat(a.database.courses().features(a.database.courses().allCourses().single().id)).hasSize(1)
+        val features = a.database.courses().features(a.database.courses().allCourses().single().id)
+        assertThat(features).hasSize(2)
+        assertThat(features.single { it.edited }.type).isEqualTo(FeatureType.BUNKER) // traced shapes keep their mark
     }
 
     @Test fun plainLanguageErrors() {
@@ -115,13 +118,21 @@ class BackupTest {
         assertThat(err("""{"format":"parforall-backup","rounds":[{"round": 5}]}""")).startsWith("This backup is damaged")
     }
 
+    @Test fun version1ShapesLoadAsDownloadedShapes() {
+        val b = BackupCodec.decode(
+            """{"format":"parforall-backup","version":1,"courses":[{"course":{"id":1,"name":"Old","holeCount":9},
+               "features":[{"courseId":1,"holeNumber":1,"type":"GREEN","points":[{"lat":1.0,"lon":2.0}],"closed":true}]}]}""",
+        )
+        assertThat(b.courses.single().features.single().edited).isFalse()
+    }
+
     @Test fun forgivingAboutExtraMissingAndUnknownValues() {
         val b = BackupCodec.decode(
             """{"format":"parforall-backup","newThing":true,
                "clubs":[{"id":1,"name":"Driver","type":"LASER_GUN"}],
                "players":[{"name":"Sam"}]}""",
         )
-        assertThat(b.version).isEqualTo(1)
+        assertThat(b.version).isEqualTo(Backup.VERSION)
         assertThat(b.players.single().name).isEqualTo("Sam")
         assertThat(b.clubs.single().name).isEqualTo("Driver")
         assertThat(b.clubs.single().type).isEqualTo(app.parforall.data.db.ClubType.IRON)

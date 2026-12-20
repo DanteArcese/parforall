@@ -5,6 +5,8 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [
@@ -12,7 +14,7 @@ import androidx.room.TypeConverters
         PlayerEntity::class, RoundEntity::class, RoundPlayerEntity::class, HoleScoreEntity::class,
         ClubEntity::class, ShotEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -25,7 +27,16 @@ abstract class ParForAllDatabase : RoomDatabase() {
     companion object {
         const val NAME = "parforall.db"
 
+        /** 1 → 2: course_features.edited marks shapes the golfer traced. */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE course_features ADD COLUMN edited INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        val MIGRATIONS = arrayOf(MIGRATION_1_2)
+
         fun create(context: Context): ParForAllDatabase =
-            Room.databaseBuilder(context, ParForAllDatabase::class.java, NAME).build()
+            Room.databaseBuilder(context, ParForAllDatabase::class.java, NAME).addMigrations(*MIGRATIONS).build()
     }
 }

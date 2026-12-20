@@ -9,7 +9,7 @@ All data lives in one local Room database (`parforall.db`). Exported schemas are
 |---|---|---|
 | `courses` | A golf course | name, location, center lat/lon, holeCount (9/18), source (MANUAL/OSM), osmType/osmId |
 | `holes` | One hole of a course (PK courseId+number) | par, strokeIndex, green center lat/lon (+ `greenEdited`), tee lat/lon (+ `teeEdited`), notes |
-| `course_features` | Map shapes (greens, tees, fairways, bunkers, water, hole lines) | holeNumber?, type, points (`lat,lon;…`), closed |
+| `course_features` | Map shapes (greens, tees, fairways, bunkers, water, hole lines) | holeNumber?, type, points (`lat,lon;…`), closed, `edited` (traced by the golfer; re-downloading the course keeps these and replaces the rest) |
 | `tee_sets` | A set of tees | name, color, courseRating, slope, front/back 9 rating+slope, yardages (yards per hole, `4,3,…`) |
 | `players` | You and saved friends | name, handicapIndex (manual), isMe |
 | `rounds` | A round | courseId (SET NULL on course delete), courseName, holesPlayed (ALL/FRONT_NINE/BACK_NINE), **pars** and **strokeIndexes** snapshots, status, currentHole, countsForHandicap, gamesJson (see below) |
@@ -27,6 +27,7 @@ scores and shots.
 | Version | App version | Change |
 |---|---|---|
 | 1 | 0.1 (#2) | Initial schema: courses, holes, course features, tee sets, players, rounds, round players, hole scores, shots, clubs |
+| 2 | 0.1.52+ (#43) | `course_features.edited` (INTEGER NOT NULL DEFAULT 0). Existing shapes become downloaded shapes. Migration `MIGRATION_1_2`, tested by `MigrationTest`. |
 
 ## Games (`rounds.gamesJson`)
 A JSON list of games (`domain/games/Games.kt`), empty string for none. Each entry has a `type`:

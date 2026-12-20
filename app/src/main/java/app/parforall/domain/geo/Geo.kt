@@ -47,6 +47,20 @@ object Geo {
         return proj.fromXY(cx / (3 * area), cy / (3 * area))
     }
 
+    /** Area of a polygon in square meters (closed or open ring). */
+    fun area(polygon: List<LatLng>): Double {
+        val ring = openRing(polygon)
+        if (ring.size < 3) return 0.0
+        val proj = LocalProjection(ring.first())
+        val pts = ring.map(proj::toXY)
+        var twice = 0.0
+        for (i in pts.indices) {
+            val (x1, y1) = pts[i]; val (x2, y2) = pts[(i + 1) % pts.size]
+            twice += x1 * y2 - x2 * y1
+        }
+        return abs(twice) / 2
+    }
+
     /** Ray-casting point-in-polygon test (closed or open ring). */
     fun contains(polygon: List<LatLng>, p: LatLng): Boolean {
         val ring = openRing(polygon)
