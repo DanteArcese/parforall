@@ -3,6 +3,11 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.18 — Feedback and About (#18)
+- Settings → Send feedback opens a pre-filled GitHub issue in your browser with only the app version, Android version and phone model. You review it before anything is sent.
+- About screen: version, license (GPL-3.0), source code link, OpenStreetMap attribution and the open-source libraries the app uses.
+- Android's automatic cloud backup and device-to-device transfer are explicitly turned off; use Settings → Your data instead.
+
 ## 0.17 — Backup, restore and CSV export (#17)
 - Settings → Your data: back up everything (players, clubs, courses, rounds, shots) to one JSON file saved wherever you choose, and restore it on any phone.
 - Restore shows what will be added or replaced before anything changes, and restoring the same file twice doesn't create duplicates.
