@@ -3,6 +3,10 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.16 — Share a round (#16)
+- Share button on the round summary: send your scorecard as a picture (birdies circled, bogeys boxed, every player) or as plain text, with any app you pick.
+- Nothing is uploaded by Par For All; the picture is kept only in the app's private cache until you share the next one.
+
 ## 0.15 — Side games (#15)
 - Add games when you start a round: Stableford, skins (with carry-overs), match play 1 v 1 or best ball 2 v 2, Nassau (front, back and overall), and scrambles: 4-person, 2 v 2 and 3 v 1.
 - Head-to-head games and scrambles can be played as match play or stroke play, gross or net. Net games give strokes by stroke index, off the lowest handicap; scramble teams use standard team allowances.
