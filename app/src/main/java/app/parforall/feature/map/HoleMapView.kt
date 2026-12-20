@@ -1,7 +1,5 @@
 package app.parforall.feature.map
 
-import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
@@ -23,19 +21,18 @@ import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
-import org.osmdroid.views.Projection
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Overlay
-import org.osmdroid.views.overlay.Polygon
 import org.osmdroid.views.overlay.Polyline
 
 private fun LatLng.geo() = GeoPoint(lat, lon)
 private fun GeoPoint.latLng() = LatLng(latitude, longitude)
 
 /**
- * An osmdroid map of one hole, rotated so the green is at the top. Draws the course's
- * shapes, you, an optional target and the lines between them.
+ * An osmdroid map of one hole, rotated so the green is at the top. Draws the course in
+ * [palette] over the [layer]'s tiles (or none), with you, an optional draggable target, the
+ * lines between them, distance rings and labels.
  */
 @Composable
 fun HoleMapView(
@@ -45,6 +42,7 @@ fun HoleMapView(
     me: LatLng?,
     target: LatLng?,
     layer: MapLayer,
+    palette: MapPalette,
     onTap: (LatLng) -> Unit,
     onLongPress: ((LatLng) -> Unit)?,
     modifier: Modifier = Modifier,
@@ -54,10 +52,8 @@ fun HoleMapView(
 ) {
     val context = LocalContext.current
     val tap = rememberUpdatedState(onTap)
-    val moved = rememberUpdatedState(onTargetMoved)
-    val targetMarker = remember { arrayOfNulls<Marker>(1) }
-    val dragging = remember { booleanArrayOf(false) }
     val longPress = rememberUpdatedState(onLongPress)
+    val moved = rememberUpdatedState(onTargetMoved)
     val map = remember {
         MapView(context).apply {
             setMultiTouchControls(true)
@@ -69,8 +65,10 @@ fun HoleMapView(
         }
     }
     val dynamic = remember { mutableListOf<Overlay>() }
-    val shapes = remember { mutableListOf<Overlay>() }
-    val drawn = remember { arrayOfNulls<Any>(2) } // layer and features the shapes were drawn for
+    val art = remember { arrayOfNulls<CourseArt>(1) }
+    val drawn = remember { arrayOfNulls<Any>(3) } // layer, palette and features drawn
+    val targetMarker = remember { arrayOfNulls<Marker>(1) }
+    val dragging = remember { booleanArrayOf(false) }
     val framed = remember { booleanArrayOf(false) }
 
     DisposableEffect(map) {
@@ -79,38 +77,42 @@ fun HoleMapView(
     }
 
     AndroidView(factory = { map }, modifier = modifier, update = { m ->
+        val density = m.context.resources.displayMetrics.density
         if (m.overlays.none { it is MapEventsOverlay }) {
             m.overlays.add(MapEventsOverlay(object : MapEventsReceiver {
                 override fun singleTapConfirmedHelper(p: GeoPoint): Boolean { tap.value(p.latLng()); return true }
                 override fun longPressHelper(p: GeoPoint): Boolean = longPress.value?.let { it(p.latLng()); true } ?: false
             }))
         }
-        if (drawn[0] != layer || drawn[1] !== features) {
-            if (drawn[0] != layer) applyLayer(m, layer)
+        if (drawn[0] != layer) applyLayer(m, layer)
+        if (drawn[0] != layer || drawn[1] != palette || drawn[2] !== features) {
             drawn[0] = layer
-            drawn[1] = features
-            m.overlays.removeAll(shapes)
-            shapes.clear()
-            features.sortedBy { it.type.drawOrder() }.forEach { f -> shape(f, layer)?.let { shapes += it } }
-            m.overlays.addAll(m.overlays.indexOfFirst { it is MapEventsOverlay } + 1, shapes)
+            drawn[1] = palette
+            drawn[2] = features
+            art[0]?.let { m.overlays.remove(it) }
+            val along = if (tee != null && green != null) tee to green else null
+            art[0] = CourseArt(features, palette, density, along).also { m.overlays.add(0, it) }
+            targetMarker[0]?.let { m.overlays.remove(it) }
+            targetMarker[0] = null // restyled below
         }
+
         m.overlays.removeAll(dynamic)
         dynamic.clear()
         val from = me ?: tee
-        rings.forEach { r -> dynamic += line(r.arc, Color.argb(200, 255, 255, 255), 2.5f, dashed = false) }
-        if (from != null && target != null) dynamic += line(listOf(from, target), Color.WHITE, 6f, dashed = false)
-        if (target != null && green != null) dynamic += line(listOf(target, green), Color.YELLOW, 5f, dashed = true)
-        if (from != null && target == null && green != null) dynamic += line(listOf(from, green), Color.WHITE, 4f, dashed = true)
-        rings.forEach { r -> dynamic += labelMarker(m, MapLabel(r.labelAt, listOf(r.label), MapLabel.Kind.RING, anchorX = 0f)) }
-        labels.forEach { l -> dynamic += labelMarker(m, l) }
-        green?.let { dynamic += dot(m, it, Color.WHITE, Color.BLACK, 14) }
-        me?.let { dynamic += dot(m, it, Color.rgb(33, 150, 243), Color.WHITE, 18) }
+        rings.forEach { r -> dynamic += line(r.arc, palette.ring, density) }
+        if (from != null && target != null) dynamic += line(listOf(from, target), palette.toTarget, density)
+        if (target != null && green != null) dynamic += line(listOf(target, green), palette.targetToGreen, density)
+        if (from != null && target == null && green != null) dynamic += line(listOf(from, green), palette.toGreen, density)
+        rings.forEach { r -> dynamic += labelMarker(m, MapLabel(r.labelAt, listOf(r.label), MapLabel.Kind.RING, anchorX = 0f), palette) }
+        labels.forEach { l -> dynamic += labelMarker(m, l, palette) }
+        green?.let { dynamic += dot(m, it, palette.pin) }
+        me?.let { dynamic += dot(m, it, palette.me) }
         m.overlays.addAll(dynamic)
-        val existing = targetMarker[0]
+
         if (target == null) {
-            existing?.let { m.overlays.remove(it) }
+            targetMarker[0]?.let { m.overlays.remove(it) }
         } else {
-            val mk = existing ?: dot(m, target, Color.YELLOW, Color.BLACK, 22).apply {
+            val mk = targetMarker[0] ?: dot(m, target, palette.target).apply {
                 isDraggable = true
                 setOnMarkerDragListener(object : Marker.OnMarkerDragListener {
                     override fun onMarkerDragStart(marker: Marker) { dragging[0] = true }
@@ -133,10 +135,10 @@ fun HoleMapView(
             val bearing = if (tee != null && green != null) Geo.bearing(tee, green) else 0.0
             m.mapOrientation = (-bearing).toFloat()
             val frame = {
-                val scale = m.tilesScaleFactor * if (m.isTilesScaledToDpi) m.context.resources.displayMetrics.density else 1f
+                val scale = m.tilesScaleFactor * if (m.isTilesScaledToDpi) density else 1f
                 MapFraming.fit(
                     pts, bearing, m.width, m.height, scale.toDouble(),
-                    paddingPx = (32 * m.context.resources.displayMetrics.density).toInt(), maxZoom = 19.0,
+                    paddingPx = (52 * density).toInt(), maxZoom = 19.0, // room for hazard labels at the edges
                 )?.let { f ->
                     m.controller.setZoom(if (pts.size >= 2) f.zoom else 17.5)
                     m.controller.setCenter(f.center.geo())
@@ -148,18 +150,7 @@ fun HoleMapView(
     })
 }
 
-private fun FeatureType.drawOrder() = when (this) {
-    FeatureType.ROUGH -> 0
-    FeatureType.FAIRWAY -> 1
-    FeatureType.WATER, FeatureType.LATERAL_WATER -> 2
-    FeatureType.TEE -> 3
-    FeatureType.GREEN -> 4
-    FeatureType.BUNKER -> 5
-    FeatureType.HOLE_PATH -> 6
-    FeatureType.OTHER -> 7
-}
-
-/** Switches the background: painted rough for the course view, else the layer's tiles. */
+/** Tiles for the street map and satellite; none for the drawn map, which paints its own ground. */
 private fun applyLayer(m: MapView, layer: MapLayer) {
     when (layer) {
         MapLayer.COURSE -> m.overlayManager.tilesOverlay.isEnabled = false
@@ -170,49 +161,25 @@ private fun applyLayer(m: MapView, layer: MapLayer) {
     }
     m.overlayManager.tilesOverlay.loadingBackgroundColor = MapStyle.LOADING
     m.overlayManager.tilesOverlay.loadingLineColor = MapStyle.LOADING
-    m.overlays.removeAll { it is Background }
-    if (layer == MapLayer.COURSE) m.overlays.add(0, Background(MapStyle.ROUGH))
 }
 
-/** Fills the map with one color: the rough in the course view. */
-private class Background(private val color: Int) : Overlay() {
-    override fun draw(c: Canvas, projection: Projection) {
-        c.drawColor(color)
-    }
-}
-
-private fun shape(f: CourseFeatureEntity, layer: MapLayer): Overlay? {
-    if (f.type == FeatureType.HOLE_PATH || !f.closed) {
-        return line(f.points, Color.argb(160, 255, 255, 255), 3f, dashed = true)
-    }
-    val style = MapStyle.shape(f.type, layer) ?: return null
-    return Polygon().apply {
-        points = f.points.map { it.geo() }
-        fillPaint.color = style.fill
-        outlinePaint.color = style.stroke
-        outlinePaint.strokeWidth = style.strokeWidth
-        if (style.strokeWidth == 0f) outlinePaint.color = Color.TRANSPARENT
-        setOnClickListener { _, _, _ -> false }
-    }
-}
-
-private fun line(points: List<LatLng>, color: Int, width: Float, dashed: Boolean) = Polyline().apply {
+private fun line(points: List<LatLng>, style: LineStyle, density: Float) = Polyline().apply {
     setPoints(points.map { it.geo() })
-    outlinePaint.color = color
-    outlinePaint.strokeWidth = width
+    outlinePaint.color = style.color
+    outlinePaint.strokeWidth = style.width * density
     outlinePaint.strokeCap = Paint.Cap.ROUND
-    if (dashed) outlinePaint.pathEffect = DashPathEffect(floatArrayOf(18f, 12f), 0f)
+    if (style.dashed) outlinePaint.pathEffect = DashPathEffect(floatArrayOf(6 * density, 4 * density), 0f)
     setOnClickListener { _, _, _ -> false }
 }
 
-private fun dot(map: MapView, at: LatLng, fill: Int, stroke: Int, sizeDp: Int) = Marker(map).apply {
+private fun dot(map: MapView, at: LatLng, style: DotStyle) = Marker(map).apply {
     position = at.geo()
     setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-    val px = (sizeDp * map.context.resources.displayMetrics.density).toInt()
+    val px = (style.size * map.context.resources.displayMetrics.density).toInt()
     icon = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
-        setColor(fill)
-        setStroke(px / 6, stroke)
+        setColor(style.fill)
+        setStroke((px / 6).coerceAtLeast(2), style.stroke)
         setSize(px, px)
     }
     infoWindow = null

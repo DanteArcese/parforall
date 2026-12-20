@@ -3,6 +3,12 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.22 — Drawn map styles (#45)
+- The drawn map has four looks: **Yardage book** (paper and ink), **Bold flat** (mowing stripes, bright labels), **Night** (dark with glowing outlines) and **Sunlight** (black on white for bright sun).
+- **Automatic** (the default) follows the app: Yardage book in light mode, Night in dark mode, Sunlight when High contrast is on. Pick any style from the layers menu instead.
+- Satellite stays the default where photos exist; the lines and labels over photos use the bold look.
+- Distances to the target and from the target to the green are labeled on the map lines.
+
 ## 0.21 — Target, distance rings and carry labels (#41)
 - Tap the hole map to place a target, then long-press and drag it to fine-tune. Distances from you (or the tee) to the target and from the target to the green update as you drag.
 - Distance rings face the green: every 50 yards (or meters), or at your own club distances from My Bag. Change or turn them off from the layers menu.
