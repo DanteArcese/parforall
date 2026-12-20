@@ -142,7 +142,9 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
             }
         })
         val labels = hazards.mapNotNull { h ->
-            Geo.centroid(h.hazard.outline)?.let { MapLabel(it, listOf("carry ${n(h.carry)}", "reach ${n(h.reach)}"), MapLabel.Kind.HAZARD) }
+            Hazards.labelSpot(from!!, green, h.hazard.outline)?.let { spot ->
+                MapLabel(spot.at, listOf("carry ${n(h.carry)}", "reach ${n(h.reach)}"), MapLabel.Kind.HAZARD, anchorX = if (spot.rightSide) 0f else 1f)
+            }
         }
         val rings = if (from != null && green != null) {
             val toGreen = Geo.distance(from, green)

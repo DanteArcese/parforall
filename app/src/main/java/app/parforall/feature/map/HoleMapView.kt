@@ -101,7 +101,7 @@ fun HoleMapView(
         if (from != null && target != null) dynamic += line(listOf(from, target), Color.WHITE, 6f, dashed = false)
         if (target != null && green != null) dynamic += line(listOf(target, green), Color.YELLOW, 5f, dashed = true)
         if (from != null && target == null && green != null) dynamic += line(listOf(from, green), Color.WHITE, 4f, dashed = true)
-        rings.forEach { r -> dynamic += labelMarker(m, MapLabel(r.labelAt, listOf(r.label), MapLabel.Kind.RING)) }
+        rings.forEach { r -> dynamic += labelMarker(m, MapLabel(r.labelAt, listOf(r.label), MapLabel.Kind.RING, anchorX = 0f)) }
         labels.forEach { l -> dynamic += labelMarker(m, l) }
         green?.let { dynamic += dot(m, it, Color.WHITE, Color.BLACK, 14) }
         me?.let { dynamic += dot(m, it, Color.rgb(33, 150, 243), Color.WHITE, 18) }

@@ -24,7 +24,7 @@ object Rings {
      * Round-number distances short of the green: every 50 yards (or meters) from 100, at most
      * [max]. Rings within [margin] meters of the green are left out: the green numbers cover them.
      */
-    fun roundDistances(toGreen: Double, yards: Boolean, max: Int = 5, margin: Double = 15.0): List<Pair<Double, String>> {
+    fun roundDistances(toGreen: Double, yards: Boolean, max: Int = 4, margin: Double = 15.0): List<Pair<Double, String>> {
         val unit = if (yards) 0.9144 else 1.0
         return generateSequence(100) { it + 50 }.takeWhile { it <= 400 }
             .map { it * unit to it.toString() }
@@ -43,8 +43,11 @@ object Rings {
         return picked.map { c -> c.average to "${c.clubName} ${Math.round(if (yards) c.average / 0.9144 else c.average)}" }
     }
 
-    fun rings(from: LatLng, green: LatLng, distances: List<Pair<Double, String>>): List<Ring> {
+    /** Arcs facing the green; each label sits just past the arc's right-hand end, off the line of play. */
+    fun rings(from: LatLng, green: LatLng, distances: List<Pair<Double, String>>, halfSpanDeg: Double = 22.0): List<Ring> {
         val bearing = Geo.bearing(from, green)
-        return distances.map { (m, label) -> Ring(m, label, arc(from, bearing, m), destination(from, bearing, m)) }
+        return distances.map { (m, label) ->
+            Ring(m, label, arc(from, bearing, m, halfSpanDeg), destination(from, bearing + halfSpanDeg + 1, m))
+        }
     }
 }

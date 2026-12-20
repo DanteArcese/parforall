@@ -13,13 +13,19 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 
 /** Text drawn on the map at [at], one line per entry, always upright. */
-data class MapLabel(val at: LatLng, val lines: List<String>, val kind: Kind = Kind.INFO) {
+data class MapLabel(
+    val at: LatLng,
+    val lines: List<String>,
+    val kind: Kind = Kind.INFO,
+    /** 0 = the label starts at [at], 0.5 = centered on it, 1 = it ends there. */
+    val anchorX: Float = 0.5f,
+) {
     enum class Kind { INFO, HAZARD, RING }
 }
 
 internal fun labelMarker(map: MapView, label: MapLabel): Marker = Marker(map).apply {
     position = GeoPoint(label.at.lat, label.at.lon)
-    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+    setAnchor(label.anchorX, Marker.ANCHOR_CENTER)
     icon = BitmapDrawable(map.context.resources, labelBitmap(label, map.context.resources.displayMetrics.density))
     infoWindow = null
     setOnMarkerClickListener { _, _ -> false }
