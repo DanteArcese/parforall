@@ -3,6 +3,11 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.5 — Round history (#5)
+- History tab lists every round, newest first, with date, holes and score.
+- Round summary: edit scores (tap a hole on the scorecard or the pencil) and delete a round.
+- Home shows your last round.
+
 ## 0.4 — Scorecard (#4)
 - Start a round from Home or a course: pick tees and 18 holes, front 9 or back 9.
 - One page per hole with big +/− buttons (first tap fills in par), putts, tee shot result, penalties and sand shots; green in regulation is worked out for you.

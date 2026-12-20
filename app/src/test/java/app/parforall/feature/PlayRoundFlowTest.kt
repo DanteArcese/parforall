@@ -8,13 +8,8 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.parforall.data.db.CourseEntity
-import app.parforall.data.db.HoleEntity
-import app.parforall.data.db.HolesPlayed
 import app.parforall.data.db.RoundStatus
-import app.parforall.data.db.TeeSetEntity
 import app.parforall.feature.round.PlayRoundScreen
-import app.parforall.feature.round.RoundSetupViewModel
 import app.parforall.ui.LocalAppContainer
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
@@ -28,19 +23,7 @@ class PlayRoundFlowTest {
 
     @Test fun firstTapSetsParThenFinishes() {
         val c = testContainer()
-        val roundId = runBlocking {
-            val courseId = c.courses.save(
-                CourseEntity(name = "Short Nine", holeCount = 9),
-                (1..9).map { HoleEntity(courseId = 0, number = it, par = 3) },
-                listOf(TeeSetEntity(courseId = 0, name = "White", courseRating = 27.0, slope = 100)),
-            )
-            val d = c.courses.details(courseId)!!
-            val me = c.players.me()
-            c.rounds.start(
-                RoundSetupViewModel.buildRound(d, HolesPlayed.ALL, counts = true),
-                listOf(RoundSetupViewModel.buildPlayer(me.id, me.name, true, d.sortedTees.first(), HolesPlayed.ALL, 9)),
-            )
-        }
+        val roundId = runBlocking { c.playTestRound(c.saveTestCourse()) }
         var finished = false
         compose.setContent {
             CompositionLocalProvider(LocalAppContainer provides c) {

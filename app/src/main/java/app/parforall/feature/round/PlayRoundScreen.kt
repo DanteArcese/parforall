@@ -69,12 +69,14 @@ fun PlayRoundScreen(
     onFinished: (Long) -> Unit,
     onExit: () -> Unit,
     holeExtras: HoleExtras = { _, _ -> },
+    editing: Boolean = false,
+    startHole: Int? = null,
 ) {
     val vm = appViewModel("play-$roundId") { PlayRoundViewModel(roundId, it) }
     val details by vm.details.collectAsStateWithLifecycle()
     val d = details ?: return
     val holes = d.round.holeNumbers
-    val pager = rememberPagerState(initialPage = holes.indexOf(d.round.currentHole).coerceAtLeast(0)) { holes.size }
+    val pager = rememberPagerState(initialPage = holes.indexOf(startHole ?: d.round.currentHole).coerceAtLeast(0)) { holes.size }
     val scope = rememberCoroutineScope()
     var showCard by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
@@ -82,7 +84,7 @@ fun PlayRoundScreen(
     var confirmFinish by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(pager) {
-        snapshotFlow { pager.currentPage }.collect { vm.setCurrentHole(holes[it]) }
+        snapshotFlow { pager.currentPage }.collect { if (!editing) vm.setCurrentHole(holes[it]) }
     }
 
     val me = d.me
@@ -95,15 +97,18 @@ fun PlayRoundScreen(
                 title = {
                     Column {
                         Text(d.round.courseName, maxLines = 1)
-                        val status = if (played.isEmpty()) "Not started"
-                        else "Thru ${played.size} · ${Scoring.formatToPar(Scoring.toPar(played))}"
+                        val status = when {
+                            editing -> "Editing scores"
+                            played.isEmpty() -> "Not started"
+                            else -> "Thru ${played.size} · ${Scoring.formatToPar(Scoring.toPar(played))}"
+                        }
                         Text(status, style = MaterialTheme.typography.bodyMedium)
                     }
                 },
-                navigationIcon = { IconButton(onClick = onExit) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Leave round") } },
+                navigationIcon = { IconButton(onClick = onExit) { Icon(Icons.AutoMirrored.Filled.ArrowBack, if (editing) "Done" else "Leave round") } },
                 actions = {
                     IconButton(onClick = { showCard = true }) { Icon(Icons.Filled.GridOn, "Scorecard") }
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
+                    if (!editing) IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("Finish round") }, onClick = { menu = false; confirmFinish = true })
                         DropdownMenuItem(text = { Text("Discard round") }, onClick = { menu = false; confirmDiscard = true })
@@ -131,6 +136,8 @@ fun PlayRoundScreen(
                         Text("Hole ${holes[page + 1]} ")
                         Icon(Icons.AutoMirrored.Filled.ArrowForward, null)
                     }
+                } else if (editing) {
+                    Button(onClick = onExit, modifier = Modifier.height(56.dp)) { Text("Done") }
                 } else {
                     Button(onClick = { confirmFinish = true }, modifier = Modifier.height(56.dp)) { Text("Finish round") }
                 }
@@ -195,7 +202,7 @@ fun PlayRoundScreen(
 
     // A finished round opened here (e.g. from a stale back stack) goes straight to its summary.
     LaunchedEffect(d.round.status) {
-        if (d.round.status == RoundStatus.FINISHED) onFinished(roundId)
+        if (!editing && d.round.status == RoundStatus.FINISHED) onFinished(roundId)
     }
 }
 
