@@ -15,6 +15,7 @@ import app.parforall.feature.history.LastRoundCard
 import app.parforall.feature.history.RoundActions
 import app.parforall.feature.findcourse.FindCourseScreen
 import app.parforall.feature.home.HomeScreen
+import app.parforall.feature.map.HoleMapScreen
 import app.parforall.domain.osm.CourseSearchResult
 import app.parforall.data.db.CourseSource
 import androidx.compose.material3.OutlinedButton
@@ -53,7 +54,12 @@ fun ParForAllNavHost(nav: NavHostController, modifier: Modifier = Modifier) {
                 onExit = { if (route.editing) nav.popBackStack() else nav.popBackStack<HomeRoute>(inclusive = false) },
                 editing = route.editing,
                 startHole = route.startHole.takeIf { it > 0 },
+                onOpenMap = { hole -> nav.navigate(HoleMapRoute(id, hole)) },
             )
+        }
+        composable<HoleMapRoute> { entry ->
+            val r = entry.toRoute<HoleMapRoute>()
+            HoleMapScreen(roundId = r.roundId, hole = r.hole, onBack = { nav.popBackStack() })
         }
         composable<RoundSummaryRoute> { entry ->
             val id = entry.toRoute<RoundSummaryRoute>().roundId

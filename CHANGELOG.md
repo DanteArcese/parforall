@@ -3,6 +3,12 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.8 — Hole map (#8)
+- "Hole map" on the GPS card opens an OpenStreetMap view of the hole, turned so the green is at the top, with greens, fairways, bunkers, water, the hole line and you.
+- Tap anywhere to place a target: distance from you (or the tee) to the target and from the target to the green.
+- Hazard list with distance to reach and to carry each bunker and water.
+- Map tiles can be hidden; the course shapes and distances still work.
+
 ## 0.7 — GPS rangefinder (#7)
 - Each hole page shows live distances to the front, center and back of the green, measured along your line to the green.
 - GPS accuracy indicator; yards or meters from Settings.
