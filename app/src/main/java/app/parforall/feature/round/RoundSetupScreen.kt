@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.parforall.data.db.CourseDetails
 import app.parforall.feature.players.PlayerDialog
+import app.parforall.feature.games.GamesSection
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -123,6 +124,9 @@ fun RoundSetupScreen(
             }
 
             PlayersSection(vm, d, setup)
+            val friendsById by vm.friends.collectAsStateWithLifecycle()
+            val roster = listOf("You") + setup.guests.map { g -> friendsById.firstOrNull { it.id == g.playerId }?.name ?: "Player" }
+            GamesSection(roster, setup.games, onAdd = vm::addGame, onRemove = vm::removeGame)
 
             val index by vm.index.collectAsStateWithLifecycle()
             index?.let { hi ->
@@ -137,9 +141,13 @@ fun RoundSetupScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Counts for handicap", style = MaterialTheme.typography.titleMedium)
-                    Text("Turn off for practice or casual rounds", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        if (setup.ownBall) "Turn off for practice or casual rounds"
+                        else "Off: you're in a scramble, so you don't play your own ball on every hole",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
-                Switch(checked = setup.countsForHandicap, onCheckedChange = vm::setCounts)
+                Switch(checked = setup.counts, onCheckedChange = vm::setCounts, enabled = setup.ownBall)
             }
 
             Button(onClick = vm::start, modifier = Modifier.fillMaxWidth().height(56.dp)) {

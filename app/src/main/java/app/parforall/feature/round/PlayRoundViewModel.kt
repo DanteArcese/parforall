@@ -52,6 +52,21 @@ class PlayRoundViewModel(val roundId: Long, private val c: AppContainer) : ViewM
         s.copy(strokes = strokes, putts = s.putts?.coerceAtMost(strokes))
     }
 
+    /** A scramble team shares one score: step the first member's and copy it to everyone. */
+    fun stepTeamStrokes(members: List<Long>, hole: Int, par: Int, delta: Int) {
+        if (members.isEmpty()) return
+        viewModelScope.launch {
+            writes.withLock {
+                val first = c.rounds.score(members.first(), hole)
+                val strokes = Scoring.stepStrokes(first?.strokes, par, delta)
+                members.forEach { rp ->
+                    val cur = c.rounds.score(rp, hole) ?: HoleScoreEntity(rp, hole)
+                    c.rounds.setScore(cur.copy(strokes = strokes, putts = cur.putts?.coerceAtMost(strokes)))
+                }
+            }
+        }
+    }
+
     fun clearStrokes(rp: Long, hole: Int) = updateScore(rp, hole) { it.copy(strokes = null, putts = null) }
 
     fun stepPutts(rp: Long, hole: Int, delta: Int) = updateScore(rp, hole) { s ->

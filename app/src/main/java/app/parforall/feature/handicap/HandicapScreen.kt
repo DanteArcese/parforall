@@ -50,6 +50,7 @@ import app.parforall.data.db.RoundDetails
 import app.parforall.domain.course.parseDecimal
 import app.parforall.domain.handicap.Differential
 import app.parforall.domain.handicap.IndexPoint
+import app.parforall.feature.games.myOwnBall
 import app.parforall.ui.LocalAppContainer
 import kotlinx.coroutines.launch
 import java.text.DateFormat
@@ -228,15 +229,18 @@ fun RoundHandicapPanel(d: RoundDetails) {
     val scope = rememberCoroutineScope()
     val me = d.me ?: return
     val diff = h?.result?.all?.firstOrNull { d.round.id in it.roundIds }
+    val ownBall = d.myOwnBall()
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Counts for handicap", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 Switch(
-                    checked = d.round.countsForHandicap,
+                    checked = d.round.countsForHandicap && ownBall,
                     onCheckedChange = { v -> scope.launch { c.rounds.update(d.round.copy(countsForHandicap = v)) } },
+                    enabled = ownBall,
                 )
             }
+            if (!ownBall) Text("Scramble rounds don't count: you didn't play your own ball on every hole.")
             me.player.courseHandicap?.let { Text("Course handicap ${it} · index ${formatIndex(me.player.handicapIndex)} at the start") }
             when {
                 !d.round.countsForHandicap -> {}

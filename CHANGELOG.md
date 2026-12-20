@@ -3,6 +3,12 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.15 — Side games (#15)
+- Add games when you start a round: Stableford, skins (with carry-overs), match play 1 v 1 or best ball 2 v 2, Nassau (front, back and overall), and scrambles: 4-person, 2 v 2 and 3 v 1.
+- Head-to-head games and scrambles can be played as match play or stroke play, gross or net. Net games give strokes by stroke index, off the lowest handicap; scramble teams use standard team allowances.
+- Scramble teams enter one score per hole. Scramble rounds don't count for your handicap or your stats, except for the single player in 3 v 1, who plays their own ball.
+- Live game status on each hole page and full results on the round summary.
+
 ## 0.14 — Play with friends (#14)
 - Players list (Settings → Players): the people you play with, each with an optional handicap index.
 - Add up to three players to a round, each on their own tee; their course and playing handicaps are worked out for the round.

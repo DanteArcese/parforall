@@ -63,6 +63,8 @@ import app.parforall.feature.coursefix.SetHereButtons
 import app.parforall.feature.gps.GpsStatus
 import app.parforall.feature.gps.RangefinderCard
 import app.parforall.feature.shots.ShotSection
+import app.parforall.feature.games.GamesStatusCard
+import app.parforall.feature.games.scrambleTeams
 import app.parforall.ui.LocalAppContainer
 import app.parforall.ui.appViewModel
 import app.parforall.ui.components.rememberLocationRequest
@@ -298,9 +300,16 @@ private fun HolePage(d: RoundDetails, hole: Int, vm: PlayRoundViewModel, top: @C
             )
         }
         top()
+        val teams = d.scrambleTeams()
+        val byPos = d.sortedPlayers.associateBy { it.player.position }
         d.sortedPlayers.forEach { p ->
-            if (p == me) MyScoreCard(p, hole, par, vm) else OtherPlayerRow(p, hole, par, vm)
+            val team = teams.firstOrNull { p.player.position in it }
+            when {
+                team == null -> if (p == me) MyScoreCard(p, hole, par, vm) else OtherPlayerRow(p, hole, par, vm)
+                team.first() == p.player.position -> TeamScoreCard(team.mapNotNull { byPos[it] }, hole, par, vm)
+            }
         }
+        GamesStatusCard(d)
     }
 }
 
@@ -361,6 +370,22 @@ private fun MyScoreCard(p: RoundPlayerDetails, hole: Int, par: Int, vm: PlayRoun
                 )
             }
         }
+    }
+}
+
+/** One shared score for a scramble team. */
+@Composable
+private fun TeamScoreCard(members: List<RoundPlayerDetails>, hole: Int, par: Int, vm: PlayRoundViewModel) {
+    val s = members.firstOrNull()?.score(hole)
+    Card {
+        Stepper(
+            label = "Team: " + members.joinToString(" & ") { if (it.player.isMe) "You" else it.player.playerName },
+            value = s?.strokes?.toString() ?: "–",
+            caption = s?.strokes?.let { Scoring.scoreName(it, par) },
+            onMinus = { vm.stepTeamStrokes(members.map { it.player.id }, hole, par, -1) },
+            onPlus = { vm.stepTeamStrokes(members.map { it.player.id }, hole, par, +1) },
+            modifier = Modifier.padding(12.dp),
+        )
     }
 }
 
