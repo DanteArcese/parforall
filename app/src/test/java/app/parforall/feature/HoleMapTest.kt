@@ -13,6 +13,7 @@ import app.parforall.data.db.CourseFeatureEntity
 import app.parforall.data.db.FeatureType
 import app.parforall.data.settings.MapLayer
 import app.parforall.domain.geo.LatLng
+import app.parforall.domain.geo.RingMode
 import app.parforall.feature.map.HoleMapScreen
 import app.parforall.ui.LocalAppContainer
 import com.google.common.truth.Truth.assertThat
@@ -74,5 +75,16 @@ class HoleMapTest {
         compose.waitUntil(5_000) { runBlocking { c.settings.current().mapLayer } == MapLayer.STREET }
         compose.onNodeWithText("© OpenStreetMap contributors").assertExists()
         assertThat(runBlocking { c.settings.current().mapLayer }).isEqualTo(MapLayer.STREET)
+    }
+
+    @Test fun distanceRingsCanBeChangedAndClubsNeedShots() {
+        val c = testContainer()
+        show(c, c.mapTestRound(US_TEE))
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("carry", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Map layer").performClick()
+        compose.onNodeWithText("My clubs (mark some shots first)").assertIsNotEnabled()
+        compose.onNodeWithText("Off").performClick()
+        compose.waitUntil(5_000) { runBlocking { c.settings.current().ringMode } == RingMode.OFF }
+        assertThat(runBlocking { c.settings.current().ringMode }).isEqualTo(RingMode.OFF)
     }
 }

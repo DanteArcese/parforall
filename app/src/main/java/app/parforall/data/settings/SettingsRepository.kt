@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import app.parforall.domain.geo.RingMode
 import app.parforall.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -28,6 +29,7 @@ data class UserSettings(
     val onboardingDone: Boolean = false,
     val highContrast: Boolean = false,
     val mapLayer: MapLayer? = null,
+    val ringMode: RingMode = RingMode.DISTANCES,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -43,6 +45,7 @@ class SettingsRepository(private val context: Context) {
         val onboardingDone = booleanPreferencesKey("onboarding_done")
         val highContrast = booleanPreferencesKey("high_contrast")
         val mapLayer = stringPreferencesKey("map_layer")
+        val ringMode = stringPreferencesKey("ring_mode")
     }
 
     val settings: Flow<UserSettings> = context.dataStore.data.map { p ->
@@ -57,6 +60,7 @@ class SettingsRepository(private val context: Context) {
             onboardingDone = p[Keys.onboardingDone] ?: d.onboardingDone,
             highContrast = p[Keys.highContrast] ?: d.highContrast,
             mapLayer = p[Keys.mapLayer]?.let { runCatching { MapLayer.valueOf(it) }.getOrNull() },
+            ringMode = p[Keys.ringMode]?.let { runCatching { RingMode.valueOf(it) }.getOrNull() } ?: d.ringMode,
         )
     }
 
@@ -71,6 +75,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setOnboardingDone(value: Boolean) = context.dataStore.edit { it[Keys.onboardingDone] = value }
     suspend fun setHighContrast(value: Boolean) = context.dataStore.edit { it[Keys.highContrast] = value }
     suspend fun setMapLayer(value: MapLayer) = context.dataStore.edit { it[Keys.mapLayer] = value.name }
+    suspend fun setRingMode(value: RingMode) = context.dataStore.edit { it[Keys.ringMode] = value.name }
 
     /** Back to defaults (used by tests; the settings file is shared per process). */
     suspend fun clear() = context.dataStore.edit { it.clear() }

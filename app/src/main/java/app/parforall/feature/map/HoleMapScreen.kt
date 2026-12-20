@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,6 +48,8 @@ import app.parforall.domain.geo.HazardKind
 import app.parforall.domain.geo.Hazards
 import app.parforall.domain.geo.LatLng
 import app.parforall.domain.geo.Rangefinder
+import app.parforall.domain.geo.RingMode
+import app.parforall.domain.geo.Rings
 import app.parforall.feature.coursefix.PositionKind
 import app.parforall.feature.coursefix.SetPositionDialog
 import androidx.compose.material3.OutlinedButton
@@ -73,6 +76,7 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
     var target by remember { mutableStateOf<LatLng?>(null) }
     var pressed by remember { mutableStateOf<LatLng?>(null) }
     var layerMenu by remember { mutableStateOf(false) }
+    val clubs by remember { container.shots.observeClubDistances() }.collectAsStateWithLifecycle(emptyList())
     val scope = rememberCoroutineScope()
     val here = geo?.greenCenter(hole) ?: geo?.tee(hole)
     val layer = MapStyle.layerFor(settings.mapLayer, here)
@@ -97,6 +101,28 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
                                 },
                             )
                         }
+                        HorizontalDivider()
+                        Text("Distance rings", Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
+                        RingMode.entries.forEach { r ->
+                            val available = r != RingMode.CLUBS || clubs.isNotEmpty()
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        when (r) {
+                                            RingMode.OFF -> "Off"
+                                            RingMode.DISTANCES -> "Every 50 ${if (yards) "yards" else "meters"}"
+                                            RingMode.CLUBS -> if (available) "My clubs" else "My clubs (mark some shots first)"
+                                        },
+                                    )
+                                },
+                                leadingIcon = { RadioButton(selected = r == settings.ringMode, onClick = null) },
+                                enabled = available,
+                                onClick = {
+                                    layerMenu = false
+                                    scope.launch { container.settings.setRingMode(r) }
+                                },
+                            )
+                        }
                     }
                 },
             )
@@ -107,6 +133,28 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
         val green = g.greenCenter(hole)
         val tee = g.tee(hole)
         val from = me ?: tee
+        fun n(m: Double) = Rangefinder.toUnits(m, yards).toString()
+        val hazards = if (from == null) emptyList() else Hazards.distances(from, green, g.featuresFor(hole).mapNotNull { f ->
+            when (f.type) {
+                FeatureType.BUNKER -> Hazard(HazardKind.BUNKER, f.points)
+                FeatureType.WATER, FeatureType.LATERAL_WATER -> Hazard(HazardKind.WATER, f.points)
+                else -> null
+            }
+        })
+        val labels = hazards.mapNotNull { h ->
+            Hazards.labelSpot(from!!, green, h.hazard.outline)?.let { spot ->
+                MapLabel(spot.at, listOf("carry ${n(h.carry)}", "reach ${n(h.reach)}"), MapLabel.Kind.HAZARD, anchorX = if (spot.rightSide) 0f else 1f)
+            }
+        }
+        val rings = if (from != null && green != null) {
+            val toGreen = Geo.distance(from, green)
+            val round = { Rings.roundDistances(toGreen, yards) }
+            when (settings.ringMode) {
+                RingMode.OFF -> emptyList()
+                RingMode.DISTANCES -> Rings.rings(from, green, round())
+                RingMode.CLUBS -> Rings.rings(from, green, Rings.clubDistances(clubs, toGreen, yards).ifEmpty { round() })
+            }
+        } else emptyList()
         Column(Modifier.fillMaxSize().padding(padding)) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 HoleMapView(
@@ -115,6 +163,9 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
                     onTap = { target = it; pressed = null },
                     onLongPress = { pressed = it },
                     modifier = Modifier.fillMaxSize(),
+                    rings = rings,
+                    labels = labels,
+                    onTargetMoved = { target = it },
                 )
                 Surface(
                     Modifier.align(Alignment.BottomStart).padding(4.dp),
@@ -140,7 +191,7 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
                             }
                             TextButton(onClick = { target = null }) { Text("Clear") }
                         }
-                        green != null -> Text("$fromLabel → green center: ${d(Geo.distance(from, green))}. Tap the map to measure a layup.",
+                        green != null -> Text("$fromLabel → green center: ${d(Geo.distance(from, green))}. Tap the map to place a target; long-press the target to drag it.",
                             style = MaterialTheme.typography.titleMedium)
                         else -> Text("Tap the map to measure.")
                     }
@@ -164,20 +215,11 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
                     } else if (courseId != null) {
                         Text("Long-press the map to place this hole's green center or tee.", style = MaterialTheme.typography.bodySmall)
                     }
-                    if (from != null) {
-                        val hazards = Hazards.distances(from, green, g.featuresFor(hole).mapNotNull { f ->
-                            when (f.type) {
-                                FeatureType.BUNKER -> Hazard(HazardKind.BUNKER, f.points)
-                                FeatureType.WATER, FeatureType.LATERAL_WATER -> Hazard(HazardKind.WATER, f.points)
-                                else -> null
-                            }
-                        })
-                        if (hazards.isNotEmpty()) {
-                            Text("Hazards from ${fromLabel.lowercase()}", style = MaterialTheme.typography.titleSmall)
-                            hazards.forEach { h ->
-                                val name = if (h.hazard.kind == HazardKind.WATER) "Water" else "Bunker"
-                                Text("$name: reach ${d(h.reach)} · carry ${d(h.carry)}")
-                            }
+                    if (hazards.isNotEmpty()) {
+                        Text("Hazards from ${fromLabel.lowercase()}", style = MaterialTheme.typography.titleSmall)
+                        hazards.forEach { h ->
+                            val name = if (h.hazard.kind == HazardKind.WATER) "Water" else "Bunker"
+                            Text("$name: reach ${d(h.reach)} · carry ${d(h.carry)}")
                         }
                     }
                 }

@@ -3,6 +3,11 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.21 — Target, distance rings and carry labels (#41)
+- Tap the hole map to place a target, then long-press and drag it to fine-tune. Distances from you (or the tee) to the target and from the target to the green update as you drag.
+- Distance rings face the green: every 50 yards (or meters), or at your own club distances from My Bag. Change or turn them off from the layers menu.
+- Bunkers and water in play show their carry and reach right next to them on the map.
+
 ## 0.20 — Map layers (#40)
 - Layer button on the hole map with three choices:
   - **Course:** a clean painted view of fairways, greens, bunkers and water on the rough, with no roads or labels.
