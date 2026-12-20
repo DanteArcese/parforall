@@ -34,8 +34,14 @@ Milestones are in priority order; each item is a GitHub issue.
 - [x] #18 In-app feedback, about screen and attributions
 - [x] #19 On-course polish: keep screen on, battery-friendly GPS, themes and big buttons
 
+## M7 Better hole map
+- [x] #40 Map layers: course view, street map and satellite (USGS, approved 2026-12-20)
+- [ ] #41 Draggable target, distance rings and hazard carry labels
+- [ ] #42 Green close-up with front, center and back
+- [ ] #43 Trace missing fairways, bunkers, water and greens
+
 ## Later (needs owner approval: new network destination or SDK)
 - "Plays like" distance from wind and elevation (needs a weather/elevation service).
-- Satellite imagery (needs an imagery provider).
+- Sharper satellite photos than the USGS zoom-16 tiles (needs another imagery source).
 - Wear OS companion for distances on the wrist.
 - Practice sessions (range and putting drills).

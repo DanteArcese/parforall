@@ -26,6 +26,7 @@ in-app updater installs).
 | `overpass-api.de` | Download golf course geometry from OpenStreetMap | course id / search area | 2026-12-20 (owner chose OpenStreetMap course data) |
 | `nominatim.openstreetmap.org` | Search golf courses by name | the typed search text | 2026-12-20 (owner chose OpenStreetMap course data) |
 | `tile.openstreetmap.org` | Map tiles for the hole map | tile coordinates of the viewed area | 2026-12-20 (owner chose OpenStreetMap maps) |
+| `basemap.nationalmap.gov` | USGS aerial photos (Satellite layer on the hole map, continental US) | tile coordinates of the viewed area | 2026-12-20 (owner approved USGS imagery) |
 
 Network code must send a generic `User-Agent` (`ParForAll-Android`) and no personal data.
 
