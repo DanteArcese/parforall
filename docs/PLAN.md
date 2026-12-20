@@ -37,7 +37,7 @@ Milestones are in priority order; each item is a GitHub issue.
 ## M7 Better hole map
 - [x] #40 Map layers: course view, street map and satellite (USGS, approved 2026-12-20)
 - [x] #41 Draggable target, distance rings and hazard carry labels
-- [ ] #42 Green close-up with front, center and back
+- [x] #42 Green close-up with front, center and back
 - [x] #45 Drawn styles that follow light/dark mode (yardage book, bold flat, night, sunlight)
 - [ ] #43 Trace missing fairways, bunkers, water and greens
 

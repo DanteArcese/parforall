@@ -3,6 +3,10 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.23 — Green close-up (#42)
+- A **Green** button on the hole map zooms in on the green, with its front, center and back marked and labeled with their distances; **Whole hole** goes back.
+- Front and back are measured along your line to the pin, so they change with your angle of approach. The panel under the map lists them too.
+
 ## 0.22 — Drawn map styles (#45)
 - The drawn map has four looks: **Yardage book** (paper and ink), **Bold flat** (mowing stripes, bright labels), **Night** (dark with glowing outlines) and **Sunlight** (black on white for bright sun).
 - **Automatic** (the default) follows the app: Yardage book in light mode, Night in dark mode, Sunlight when High contrast is on. Pick any style from the layers menu instead.
