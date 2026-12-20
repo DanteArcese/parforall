@@ -3,6 +3,11 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.11 — Stats (#11)
+- New Stats tab: scoring average (18 and 9 holes), score to par, par 3/4/5 averages, fairways, greens in regulation, putts per round and per green hit, scrambling, sand saves, penalties, and a birdie/par/bogey breakdown.
+- Score trend chart.
+- Show the last 5, 10, 20 or all rounds, and 18-hole rounds only.
+
 ## 0.10 — Handicap index (#10)
 - Unofficial handicap index using World Handicap System rules: net double bogey, score differentials, best 8 of the last 20 (with the table for fewer scores), 9-hole scores, soft and hard caps, maximum 54.0.
 - Home card with your index and its trend; a Handicap screen lists your scores and marks the ones that count.

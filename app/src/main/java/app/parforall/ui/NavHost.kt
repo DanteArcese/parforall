@@ -15,6 +15,7 @@ import app.parforall.feature.history.LastRoundCard
 import app.parforall.feature.history.RoundActions
 import app.parforall.feature.findcourse.FindCourseScreen
 import app.parforall.feature.home.HomeScreen
+import app.parforall.feature.stats.StatsScreen
 import app.parforall.feature.handicap.HandicapCard
 import app.parforall.feature.handicap.HandicapScreen
 import app.parforall.feature.handicap.RoundHandicapPanel
@@ -28,7 +29,6 @@ import app.parforall.feature.round.PlayRoundScreen
 import app.parforall.feature.round.RoundSetupScreen
 import app.parforall.feature.round.RoundSummaryScreen
 import app.parforall.feature.settings.SettingsScreen
-import app.parforall.ui.components.ComingSoon
 
 @Composable
 fun ParForAllNavHost(nav: NavHostController, modifier: Modifier = Modifier) {
@@ -136,7 +136,7 @@ fun ParForAllNavHost(nav: NavHostController, modifier: Modifier = Modifier) {
                 else nav.navigate(RoundSummaryRoute(d.round.id))
             })
         }
-        composable<StatsRoute> { ComingSoon("Stats") }
+        composable<StatsRoute> { StatsScreen() }
         composable<SettingsRoute> { SettingsScreen() }
     }
 }
