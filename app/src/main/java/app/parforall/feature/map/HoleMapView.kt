@@ -18,6 +18,7 @@ import app.parforall.data.settings.MapLayer
 import app.parforall.domain.geo.Geo
 import app.parforall.domain.geo.LatLng
 import app.parforall.domain.geo.MapFraming
+import app.parforall.domain.geo.Ring
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
@@ -47,9 +48,15 @@ fun HoleMapView(
     onTap: (LatLng) -> Unit,
     onLongPress: ((LatLng) -> Unit)?,
     modifier: Modifier = Modifier,
+    rings: List<Ring> = emptyList(),
+    labels: List<MapLabel> = emptyList(),
+    onTargetMoved: ((LatLng) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val tap = rememberUpdatedState(onTap)
+    val moved = rememberUpdatedState(onTargetMoved)
+    val targetMarker = remember { arrayOfNulls<Marker>(1) }
+    val dragging = remember { booleanArrayOf(false) }
     val longPress = rememberUpdatedState(onLongPress)
     val map = remember {
         MapView(context).apply {
@@ -90,13 +97,34 @@ fun HoleMapView(
         m.overlays.removeAll(dynamic)
         dynamic.clear()
         val from = me ?: tee
+        rings.forEach { r -> dynamic += line(r.arc, Color.argb(200, 255, 255, 255), 2.5f, dashed = false) }
         if (from != null && target != null) dynamic += line(listOf(from, target), Color.WHITE, 6f, dashed = false)
         if (target != null && green != null) dynamic += line(listOf(target, green), Color.YELLOW, 5f, dashed = true)
         if (from != null && target == null && green != null) dynamic += line(listOf(from, green), Color.WHITE, 4f, dashed = true)
+        rings.forEach { r -> dynamic += labelMarker(m, MapLabel(r.labelAt, listOf(r.label), MapLabel.Kind.RING)) }
+        labels.forEach { l -> dynamic += labelMarker(m, l) }
         green?.let { dynamic += dot(m, it, Color.WHITE, Color.BLACK, 14) }
-        target?.let { dynamic += dot(m, it, Color.YELLOW, Color.BLACK, 16) }
         me?.let { dynamic += dot(m, it, Color.rgb(33, 150, 243), Color.WHITE, 18) }
         m.overlays.addAll(dynamic)
+        val existing = targetMarker[0]
+        if (target == null) {
+            existing?.let { m.overlays.remove(it) }
+        } else {
+            val mk = existing ?: dot(m, target, Color.YELLOW, Color.BLACK, 22).apply {
+                isDraggable = true
+                setOnMarkerDragListener(object : Marker.OnMarkerDragListener {
+                    override fun onMarkerDragStart(marker: Marker) { dragging[0] = true }
+                    override fun onMarkerDrag(marker: Marker) { moved.value?.invoke(marker.position.latLng()) }
+                    override fun onMarkerDragEnd(marker: Marker) {
+                        dragging[0] = false
+                        moved.value?.invoke(marker.position.latLng())
+                    }
+                })
+            }.also { targetMarker[0] = it }
+            if (!dragging[0]) mk.position = target.geo()
+            m.overlays.remove(mk)
+            m.overlays.add(mk)
+        }
 
         if (!framed[0] && (tee != null || green != null || me != null)) {
             framed[0] = true
