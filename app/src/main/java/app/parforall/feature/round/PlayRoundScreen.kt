@@ -53,7 +53,18 @@ import app.parforall.data.db.RoundDetails
 import app.parforall.data.db.RoundPlayerDetails
 import app.parforall.data.db.RoundStatus
 import app.parforall.domain.scoring.Scoring
+import app.parforall.data.location.Fix
+import app.parforall.data.settings.DistanceUnit
+import app.parforall.data.settings.UserSettings
+import app.parforall.domain.geo.HoleAdvance
+import app.parforall.domain.geo.Rangefinder
+import app.parforall.feature.gps.GpsStatus
+import app.parforall.feature.gps.RangefinderCard
+import app.parforall.ui.LocalAppContainer
 import app.parforall.ui.appViewModel
+import app.parforall.ui.components.rememberLocationRequest
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import app.parforall.ui.components.ScorecardGrid
 import app.parforall.ui.components.ScorecardRow
 import app.parforall.ui.components.Stepper
@@ -86,6 +97,17 @@ fun PlayRoundScreen(
     LaunchedEffect(pager) {
         snapshotFlow { pager.currentPage }.collect { if (!editing) vm.setCurrentHole(holes[it]) }
     }
+
+    val container = LocalAppContainer.current
+    val settings by container.settings.settings.collectAsStateWithLifecycle(UserSettings())
+    val geo by vm.geo.collectAsStateWithLifecycle()
+    var gpsAllowed by remember { mutableStateOf(container.location.hasPermission()) }
+    val requestGps = rememberLocationRequest(onGranted = { gpsAllowed = true })
+    val fixFlow: Flow<Fix?> = remember(gpsAllowed, editing) {
+        if (gpsAllowed && !editing) container.location.updates() else flowOf(null)
+    }
+    val fix by fixFlow.collectAsStateWithLifecycle(null)
+    val yards = settings.units == DistanceUnit.YARDS
 
     val me = d.me
     val myResults = me?.let { d.results(it) }.orEmpty()
@@ -146,7 +168,26 @@ fun PlayRoundScreen(
     ) { padding ->
         HorizontalPager(pager, Modifier.fillMaxSize().padding(padding)) { page ->
             val hole = holes[page]
-            HolePage(d, hole, vm, holeExtras)
+            HolePage(d, hole, vm) {
+                if (!editing && geo != null) {
+                    val g = geo!!
+                    val status = when {
+                        !gpsAllowed -> GpsStatus.NoPermission
+                        g.greenCenter(hole) == null -> GpsStatus.NoGreen
+                        fix == null -> if (container.location.isEnabled()) GpsStatus.Waiting else GpsStatus.LocationOff
+                        else -> GpsStatus.Live(fix!!, Rangefinder.green(fix!!.position, g.greenCenter(hole)!!, g.greenOutline(hole)))
+                    }
+                    val suggestion = fix?.takeIf { settings.autoAdvanceHoles && holes.getOrNull(pager.currentPage) == hole }?.let { f ->
+                        HoleAdvance.suggest(f.position, f.accuracyMeters, hole, holes, me?.score(hole)?.strokes != null, g.tees)
+                    }
+                    RangefinderCard(
+                        status = status, yards = yards, hole = hole, suggestion = suggestion,
+                        onEnableGps = requestGps,
+                        onGoToHole = { n -> scope.launch { pager.animateScrollToPage(holes.indexOf(n)) } },
+                    )
+                }
+                holeExtras(d, hole)
+            }
         }
     }
 
@@ -207,7 +248,7 @@ fun PlayRoundScreen(
 }
 
 @Composable
-private fun HolePage(d: RoundDetails, hole: Int, vm: PlayRoundViewModel, holeExtras: HoleExtras) {
+private fun HolePage(d: RoundDetails, hole: Int, vm: PlayRoundViewModel, top: @Composable () -> Unit) {
     val par = d.round.par(hole)
     val me = d.me
     Column(
@@ -222,7 +263,7 @@ private fun HolePage(d: RoundDetails, hole: Int, vm: PlayRoundViewModel, holeExt
                 style = MaterialTheme.typography.titleMedium,
             )
         }
-        holeExtras(d, hole)
+        top()
         d.sortedPlayers.forEach { p ->
             if (p == me) MyScoreCard(p, hole, par, vm) else OtherPlayerRow(p, hole, par, vm)
         }

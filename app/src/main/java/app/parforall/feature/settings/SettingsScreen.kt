@@ -55,6 +55,13 @@ fun SettingsScreen() {
             ) { scope.launch { repo.setUnits(unit) } }
         }
 
+        SectionHeader("On the course")
+        SwitchRow(
+            label = "Suggest the next hole",
+            supporting = "When you've scored a hole and walk onto the next tee",
+            checked = settings.autoAdvanceHoles,
+        ) { scope.launch { repo.setAutoAdvance(it) } }
+
         SectionHeader("Theme")
         ThemeMode.entries.forEach { mode ->
             RadioRow(
