@@ -10,6 +10,8 @@ import app.parforall.data.db.PlayerEntity
 import app.parforall.data.db.RoundEntity
 import app.parforall.data.db.RoundPlayerEntity
 import app.parforall.data.db.TeeSetEntity
+import app.parforall.domain.games.Game
+import app.parforall.domain.games.GameCodec
 import app.parforall.domain.handicap.Strokes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,8 +33,14 @@ data class RoundSetup(
     val teeId: Long? = null,
     val holes: HolesPlayed = HolesPlayed.ALL,
     val countsForHandicap: Boolean = true,
+    /** Games, with players by position: 0 = you, then partners in the order added. */
+    val games: List<Game> = emptyList(),
     val startedRoundId: Long? = null,
 )
+
+/** You play your own ball in every game chosen, so the round may count for handicap. */
+val RoundSetup.ownBall: Boolean get() = GameCodec.ownBall(games, 0)
+val RoundSetup.counts: Boolean get() = countsForHandicap && ownBall
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RoundSetupViewModel(initialCourseId: Long, private val c: AppContainer) : ViewModel() {
@@ -61,7 +69,15 @@ class RoundSetupViewModel(initialCourseId: Long, private val c: AppContainer) : 
         if (it.guests.size >= MAX_GUESTS || it.guests.any { g -> g.playerId == playerId }) it
         else it.copy(guests = it.guests + Guest(playerId))
     }
-    fun removeGuest(playerId: Long) = _setup.update { it.copy(guests = it.guests.filter { g -> g.playerId != playerId }) }
+    /** Removing a partner also drops games that were set up with sides or teams. */
+    fun removeGuest(playerId: Long) = _setup.update {
+        it.copy(
+            guests = it.guests.filter { g -> g.playerId != playerId },
+            games = it.games.filter { g -> g is Game.Stableford || g is Game.Skins },
+        )
+    }
+    fun addGame(game: Game) = _setup.update { it.copy(games = it.games + game) }
+    fun removeGame(index: Int) = _setup.update { it.copy(games = it.games.filterIndexed { i, _ -> i != index }) }
     fun setGuestTee(playerId: Long, teeId: Long) = _setup.update {
         it.copy(guests = it.guests.map { g -> if (g.playerId == playerId) g.copy(teeId = teeId) else g })
     }
@@ -82,7 +98,7 @@ class RoundSetupViewModel(initialCourseId: Long, private val c: AppContainer) : 
         val s = _setup.value
         viewModelScope.launch {
             val me = c.players.me()
-            val round = buildRound(d, s.holes, s.countsForHandicap)
+            val round = buildRound(d, s.holes, s.counts, s.games)
             val player = playerFor(d, s, c.handicap.current().index).copy(playerId = me.id, playerName = me.name)
             val byId = friends.value.associateBy { it.id }
             val others = s.guests.mapNotNull { g ->
@@ -101,7 +117,7 @@ class RoundSetupViewModel(initialCourseId: Long, private val c: AppContainer) : 
         fun guestFor(d: CourseDetails, s: RoundSetup, g: Guest, f: PlayerEntity): RoundPlayerEntity {
             val tee = d.sortedTees.firstOrNull { it.id == g.teeId }
                 ?: d.sortedTees.firstOrNull { it.id == s.teeId } ?: d.sortedTees.firstOrNull()
-            val round = buildRound(d, s.holes, s.countsForHandicap)
+            val round = buildRound(d, s.holes, s.counts, s.games)
             val par = round.holeNumbers.sumOf { round.par(it) }
             return buildPlayer(
                 f.id, f.name, isMe = false, tee = tee, holes = round.holesPlayed, courseHoles = d.course.holeCount,
@@ -112,7 +128,7 @@ class RoundSetupViewModel(initialCourseId: Long, private val c: AppContainer) : 
         /** "Me" as set up for this course, tee and holes, with the handicap for the round. */
         fun playerFor(d: CourseDetails, s: RoundSetup, index: Double?): RoundPlayerEntity {
             val tee = d.sortedTees.firstOrNull { it.id == s.teeId } ?: d.sortedTees.firstOrNull()
-            val round = buildRound(d, s.holes, s.countsForHandicap)
+            val round = buildRound(d, s.holes, s.counts, s.games)
             val par = round.holeNumbers.sumOf { round.par(it) }
             return buildPlayer(
                 null, "Me", isMe = true, tee = tee, holes = round.holesPlayed, courseHoles = d.course.holeCount,
@@ -120,7 +136,7 @@ class RoundSetupViewModel(initialCourseId: Long, private val c: AppContainer) : 
             )
         }
 
-        fun buildRound(d: CourseDetails, holes: HolesPlayed, counts: Boolean): RoundEntity {
+        fun buildRound(d: CourseDetails, holes: HolesPlayed, counts: Boolean, games: List<Game> = emptyList()): RoundEntity {
             val sorted = d.sortedHoles
             val range = if (d.course.holeCount <= 9) HolesPlayed.ALL else holes
             val round = RoundEntity(
@@ -130,7 +146,8 @@ class RoundSetupViewModel(initialCourseId: Long, private val c: AppContainer) : 
                 holesPlayed = range,
                 pars = sorted.map { it.par },
                 strokeIndexes = sorted.map { it.strokeIndex },
-                countsForHandicap = counts,
+                countsForHandicap = counts && GameCodec.ownBall(games, 0),
+                gamesJson = GameCodec.encode(games),
             )
             return round.copy(currentHole = round.holeNumbers.first())
         }

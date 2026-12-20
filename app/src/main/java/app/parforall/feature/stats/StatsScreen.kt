@@ -39,6 +39,7 @@ import app.parforall.domain.stats.Ratio
 import app.parforall.domain.stats.StatsFilter
 import app.parforall.domain.stats.StatsRound
 import app.parforall.feature.round.StatTile
+import app.parforall.feature.games.myOwnBall
 import app.parforall.feature.round.myResults
 import app.parforall.feature.sg.SgCard
 import app.parforall.feature.sg.sgByRound
@@ -67,7 +68,8 @@ fun StatsScreen(onOpenBag: () -> Unit = {}) {
     val holes by remember { c.courses.observeAllHoles() }.collectAsStateWithLifecycle(emptyList())
     var last by rememberSaveable { mutableStateOf<Int?>(10) }
     var eighteenOnly by rememberSaveable { mutableStateOf(false) }
-    val rawList = details ?: return
+    // Your stats only use rounds where you played your own ball.
+    val rawList = details?.filter { it.myOwnBall() } ?: return
     val list = remember(rawList) { rawList.map { it.toStatsRound() } }
     val chosen = remember(list, last, eighteenOnly) { StatsFilter(last, eighteenOnly).apply(list) }
     val stats = remember(chosen) { CareerStats.of(chosen) }

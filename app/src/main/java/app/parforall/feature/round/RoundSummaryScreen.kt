@@ -1,5 +1,6 @@
 package app.parforall.feature.round
 
+import app.parforall.feature.games.GamesStatusCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -93,6 +94,7 @@ fun RoundSummaryScreen(
                 )
             }
             LeaderboardCard(d)
+            GamesStatusCard(d, detailed = true)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 StatTile("Putts", stats.putts?.toString() ?: "–")
                 StatTile("Fairways", if (stats.fairwayHoles == 0) "–" else "${stats.fairwaysHit}/${stats.fairwayHoles}")

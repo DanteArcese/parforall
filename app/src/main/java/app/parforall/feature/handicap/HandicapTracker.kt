@@ -8,6 +8,7 @@ import app.parforall.data.repo.RoundRepository
 import app.parforall.domain.handicap.Handicap
 import app.parforall.domain.handicap.HandicapResult
 import app.parforall.domain.handicap.HandicapRound
+import app.parforall.feature.games.myOwnBall
 import app.parforall.feature.round.results
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -42,7 +43,7 @@ class HandicapTracker(private val rounds: RoundRepository, private val players: 
 
         /** The round as handicap input, or null if it doesn't count or lacks a rating and slope. */
         fun RoundDetails.toHandicapRound(): HandicapRound? {
-            if (round.status != RoundStatus.FINISHED || !round.countsForHandicap) return null
+            if (round.status != RoundStatus.FINISHED || !round.countsForHandicap || !myOwnBall()) return null
             val me = players.firstOrNull { it.player.isMe } ?: return null
             val rating = me.player.courseRating ?: return null
             val slope = me.player.slope ?: return null
