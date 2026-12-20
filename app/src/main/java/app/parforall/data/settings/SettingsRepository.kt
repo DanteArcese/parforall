@@ -23,6 +23,7 @@ data class UserSettings(
     val keepScreenOn: Boolean = true,
     val autoAdvanceHoles: Boolean = false,
     val onboardingDone: Boolean = false,
+    val highContrast: Boolean = false,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -36,6 +37,7 @@ class SettingsRepository(private val context: Context) {
         val keepScreenOn = booleanPreferencesKey("keep_screen_on")
         val autoAdvance = booleanPreferencesKey("auto_advance")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
+        val highContrast = booleanPreferencesKey("high_contrast")
     }
 
     val settings: Flow<UserSettings> = context.dataStore.data.map { p ->
@@ -48,6 +50,7 @@ class SettingsRepository(private val context: Context) {
             keepScreenOn = p[Keys.keepScreenOn] ?: d.keepScreenOn,
             autoAdvanceHoles = p[Keys.autoAdvance] ?: d.autoAdvanceHoles,
             onboardingDone = p[Keys.onboardingDone] ?: d.onboardingDone,
+            highContrast = p[Keys.highContrast] ?: d.highContrast,
         )
     }
 
@@ -60,4 +63,8 @@ class SettingsRepository(private val context: Context) {
     suspend fun setKeepScreenOn(value: Boolean) = context.dataStore.edit { it[Keys.keepScreenOn] = value }
     suspend fun setAutoAdvance(value: Boolean) = context.dataStore.edit { it[Keys.autoAdvance] = value }
     suspend fun setOnboardingDone(value: Boolean) = context.dataStore.edit { it[Keys.onboardingDone] = value }
+    suspend fun setHighContrast(value: Boolean) = context.dataStore.edit { it[Keys.highContrast] = value }
+
+    /** Back to defaults (used by tests; the settings file is shared per process). */
+    suspend fun clear() = context.dataStore.edit { it.clear() }
 }

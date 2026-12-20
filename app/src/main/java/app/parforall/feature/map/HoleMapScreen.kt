@@ -48,6 +48,7 @@ import app.parforall.feature.coursefix.SetPositionDialog
 import androidx.compose.material3.OutlinedButton
 import app.parforall.feature.round.PlayRoundViewModel
 import app.parforall.ui.LocalAppContainer
+import app.parforall.ui.components.KeepScreenOn
 import app.parforall.ui.appViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -61,6 +62,7 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
     val container = LocalAppContainer.current
     val settings by container.settings.settings.collectAsStateWithLifecycle(UserSettings())
     val yards = settings.units == DistanceUnit.YARDS
+    KeepScreenOn(settings.keepScreenOn)
     val fixFlow: Flow<Fix?> = remember { if (container.location.hasPermission()) container.location.updates() else flowOf(null) }
     val fix by fixFlow.collectAsStateWithLifecycle(null)
     var target by remember { mutableStateOf<LatLng?>(null) }

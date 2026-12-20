@@ -75,6 +75,11 @@ fun SettingsScreen(onOpenBag: () -> Unit = {}, onOpenPlayers: () -> Unit = {}, o
             supporting = "When you've scored a hole and walk onto the next tee",
             checked = settings.autoAdvanceHoles,
         ) { scope.launch { repo.setAutoAdvance(it) } }
+        SwitchRow(
+            label = "Keep screen on during a round",
+            supporting = "Uses a little more battery; the screen still turns off when you leave the round",
+            checked = settings.keepScreenOn,
+        ) { scope.launch { repo.setKeepScreenOn(it) } }
 
         SectionHeader("Theme")
         ThemeMode.entries.forEach { mode ->
@@ -87,6 +92,11 @@ fun SettingsScreen(onOpenBag: () -> Unit = {}, onOpenPlayers: () -> Unit = {}, o
                 selected = settings.theme == mode,
             ) { scope.launch { repo.setTheme(mode) } }
         }
+        SwitchRow(
+            label = "High contrast",
+            supporting = "Bolder colors that are easier to read in bright sunlight",
+            checked = settings.highContrast,
+        ) { scope.launch { repo.setHighContrast(it) } }
 
         SectionHeader("Your data")
         DataSection()

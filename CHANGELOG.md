@@ -3,6 +3,13 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.19 — On-course polish (#19)
+- First-run welcome: your name, yards or meters, and an optional handicap index. Skippable; people already using the app don't see it.
+- Keep screen on during a round (Settings, on by default). It applies only on the round and hole map screens.
+- GPS runs only while a round or hole map screen is visible. After about 45 seconds standing still it checks less often (every 10 s instead of 2 s) to save battery, and speeds up as soon as you walk.
+- High contrast option (Settings → Theme) for bright sunlight, in light and dark.
+- Score buttons stay large and usable with the biggest system font sizes.
+
 ## 0.18 — Feedback and About (#18)
 - Settings → Send feedback opens a pre-filled GitHub issue in your browser with only the app version, Android version and phone model. You review it before anything is sent.
 - About screen: version, license (GPL-3.0), source code link, OpenStreetMap attribution and the open-source libraries the app uses.

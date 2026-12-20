@@ -14,6 +14,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -25,6 +26,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.parforall.AppContainer
 import app.parforall.data.settings.UserSettings
+import app.parforall.feature.onboarding.Onboarding
+import app.parforall.feature.onboarding.OnboardingScreen
 import app.parforall.ui.theme.ParForAllTheme
 import kotlin.reflect.KClass
 
@@ -42,9 +45,16 @@ private val tabs = listOf(
 
 @Composable
 fun ParForAllRoot(container: AppContainer) {
-    val settings by container.settings.settings.collectAsStateWithLifecycle(UserSettings())
+    val loaded by container.settings.settings.collectAsStateWithLifecycle(null)
+    val settings = loaded ?: UserSettings()
     CompositionLocalProvider(LocalAppContainer provides container) {
-        ParForAllTheme(mode = settings.theme) {
+        ParForAllTheme(mode = settings.theme, highContrast = settings.highContrast) {
+            if (loaded == null) return@ParForAllTheme
+            if (!settings.onboardingDone) {
+                LaunchedEffect(Unit) { if (Onboarding.alreadyInUse(container)) container.settings.setOnboardingDone(true) }
+                OnboardingScreen()
+                return@ParForAllTheme
+            }
             val nav = rememberNavController()
             val backStack by nav.currentBackStackEntryAsState()
             val destination = backStack?.destination
