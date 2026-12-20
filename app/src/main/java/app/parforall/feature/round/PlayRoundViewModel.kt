@@ -7,16 +7,33 @@ import app.parforall.data.db.FairwayResult
 import app.parforall.data.db.HoleScoreEntity
 import app.parforall.data.db.RoundDetails
 import app.parforall.domain.scoring.Scoring
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PlayRoundViewModel(val roundId: Long, private val c: AppContainer) : ViewModel() {
     val details: StateFlow<RoundDetails?> =
         c.rounds.observeDetails(roundId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Course holes and map shapes for GPS distances; null when the course was deleted. */
+    val geo: StateFlow<CourseGeo?> = details.map { it?.round?.courseId }.distinctUntilChanged()
+        .flatMapLatest { id ->
+            if (id == null) flowOf(null)
+            else combine(c.courses.observeDetails(id), c.courses.observeFeatures(id)) { d, f ->
+                d?.let { CourseGeo(it.holes.associateBy { h -> h.number }, f) }
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val writes = Mutex()
 

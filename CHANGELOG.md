@@ -3,6 +3,12 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.7 — GPS rangefinder (#7)
+- Each hole page shows live distances to the front, center and back of the green, measured along your line to the green.
+- GPS accuracy indicator; yards or meters from Settings.
+- Location is asked for only when you turn on GPS distances, and never leaves the phone. Scoring works without it.
+- Optional: suggest the next hole when you've scored and walk onto the next tee (Settings → On the course, off by default).
+
 ## 0.6 — Courses from OpenStreetMap (#6)
 - Courses → "Find a course on OpenStreetMap": search by name or find courses near you.
 - Downloads holes, pars, stroke indexes, greens, tees, fairways, bunkers and water, and reports anything missing or estimated in plain words.
