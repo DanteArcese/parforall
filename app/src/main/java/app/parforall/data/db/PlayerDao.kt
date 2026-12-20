@@ -18,6 +18,9 @@ interface PlayerDao {
     @Query("SELECT * FROM players WHERE isMe = 1 LIMIT 1")
     fun observeMe(): Flow<PlayerEntity?>
 
+    @Query("SELECT * FROM players ORDER BY id")
+    suspend fun all(): List<PlayerEntity>
+
     @Query("SELECT * FROM players WHERE id = :id")
     suspend fun player(id: Long): PlayerEntity?
 

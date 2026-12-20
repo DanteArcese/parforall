@@ -36,3 +36,9 @@ A JSON list of games (`domain/games/Games.kt`), empty string for none. Each entr
 members share one score, stored on every member's `hole_scores` row. A round counts for your
 handicap and stats only if you are in no scramble team. Unknown or unreadable JSON is treated as
 no games.
+
+## Backups
+
+The JSON backup (Settings → Your data) contains every table above, with records serialized under their
+field names. Its format and version are described in [`BACKUP_FORMAT.md`](BACKUP_FORMAT.md). A schema change bumps
+`Backup.VERSION` when old files would no longer read correctly, and the reader keeps accepting older versions.

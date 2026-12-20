@@ -32,6 +32,7 @@ import app.parforall.BuildConfig
 import app.parforall.data.settings.DistanceUnit
 import app.parforall.data.settings.UserSettings
 import app.parforall.ui.LocalAppContainer
+import app.parforall.feature.backup.DataSection
 import app.parforall.ui.components.SectionHeader
 import app.parforall.ui.theme.ThemeMode
 import app.parforall.update.UpdateState
@@ -83,6 +84,9 @@ fun SettingsScreen(onOpenBag: () -> Unit = {}, onOpenPlayers: () -> Unit = {}) {
                 selected = settings.theme == mode,
             ) { scope.launch { repo.setTheme(mode) } }
         }
+
+        SectionHeader("Your data")
+        DataSection()
 
         SectionHeader("Updates")
         SwitchRow(

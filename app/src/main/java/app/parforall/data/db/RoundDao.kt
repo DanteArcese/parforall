@@ -45,6 +45,10 @@ interface RoundDao {
     fun observeAllDetails(): Flow<List<RoundDetails>>
 
     @Transaction
+    @Query("SELECT * FROM rounds ORDER BY startedAt")
+    suspend fun allDetails(): List<RoundDetails>
+
+    @Transaction
     @Query("SELECT * FROM rounds WHERE status = 'FINISHED' ORDER BY startedAt DESC")
     fun observeFinishedDetails(): Flow<List<RoundDetails>>
 
