@@ -62,6 +62,7 @@ import app.parforall.domain.geo.Rangefinder
 import app.parforall.feature.coursefix.SetHereButtons
 import app.parforall.feature.gps.GpsStatus
 import app.parforall.feature.gps.RangefinderCard
+import app.parforall.feature.shots.ShotSection
 import app.parforall.ui.LocalAppContainer
 import app.parforall.ui.appViewModel
 import app.parforall.ui.components.rememberLocationRequest
@@ -198,11 +199,21 @@ fun PlayRoundScreen(
                                     TextButton(onClick = { fixing = true }) { Text("Green or tee in the wrong place?") }
                                 }
                             }
-                            if (onOpenMap != null) {
-                                OutlinedButton(onClick = { onOpenMap(hole) }, modifier = Modifier.fillMaxWidth()) {
-                                    Icon(Icons.Filled.Map, null)
-                                    Text("Hole map", Modifier.padding(start = 8.dp))
+                            val mapButton: @Composable () -> Unit = {
+                                if (onOpenMap != null) {
+                                    OutlinedButton(onClick = { onOpenMap(hole) }) {
+                                        Icon(Icons.Filled.Map, null)
+                                        Text("Hole map", Modifier.padding(start = 8.dp))
+                                    }
                                 }
+                            }
+                            if (gpsAllowed) {
+                                ShotSection(
+                                    d, hole, fix, g.greenCenter(hole),
+                                    (status as? GpsStatus.Live)?.distances?.center, yards, trailing = mapButton,
+                                )
+                            } else {
+                                mapButton()
                             }
                         },
                     )

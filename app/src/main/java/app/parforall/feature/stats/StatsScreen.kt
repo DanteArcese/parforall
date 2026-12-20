@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -59,7 +60,7 @@ private fun signed(v: Double?): String = when {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun StatsScreen() {
+fun StatsScreen(onOpenBag: () -> Unit = {}) {
     val rounds = LocalAppContainer.current.rounds
     val all by remember { rounds.observeFinished().map { list -> list.map { it.toStatsRound() } } }
         .collectAsStateWithLifecycle(null)
@@ -73,6 +74,7 @@ fun StatsScreen() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Stats", style = MaterialTheme.typography.headlineMedium)
+        OutlinedButton(onClick = onOpenBag, modifier = Modifier.fillMaxWidth()) { Text("Club distances (My Bag)") }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(5, 10, 20, null).forEach { n ->
                 FilterChip(selected = last == n, onClick = { last = n }, label = { Text(n?.let { "Last $it" } ?: "All") })
