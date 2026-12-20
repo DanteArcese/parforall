@@ -9,6 +9,7 @@ import app.parforall.data.repo.CourseRepository
 import app.parforall.data.repo.PlayerRepository
 import app.parforall.data.repo.RoundRepository
 import app.parforall.feature.handicap.HandicapTracker
+import app.parforall.feature.shots.ShotTracker
 import app.parforall.data.settings.SettingsRepository
 import app.parforall.update.UpdateManager
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +31,7 @@ class AppContainer(
     val players by lazy { PlayerRepository(database) }
     val clubs by lazy { ClubRepository(database) }
     val handicap by lazy { HandicapTracker(rounds, players) }
+    val shots by lazy { ShotTracker(rounds, courses, clubs) }
     val updates = UpdateManager(appContext, settings, appScope)
     val osm = OsmClient()
     val location = LocationProvider(appContext)

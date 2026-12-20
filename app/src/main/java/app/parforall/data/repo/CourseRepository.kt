@@ -59,6 +59,8 @@ class CourseRepository(private val db: ParForAllDatabase) {
 
     suspend fun updateHole(hole: HoleEntity) = dao.upsertHole(hole)
 
+    fun observeAllHoles(): Flow<List<HoleEntity>> = dao.observeAllHoles()
+
     /**
      * Saves a green center or tee position you placed yourself. It is marked as yours, so
      * re-downloading the course keeps it. The course gets a location if it had none.

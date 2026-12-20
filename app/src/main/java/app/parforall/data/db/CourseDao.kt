@@ -22,6 +22,9 @@ interface CourseDao {
     @Query("SELECT * FROM courses WHERE id = :id")
     suspend fun details(id: Long): CourseDetails?
 
+    @Query("SELECT * FROM holes")
+    fun observeAllHoles(): Flow<List<HoleEntity>>
+
     @Query("SELECT * FROM courses WHERE osmType = :type AND osmId = :osmId LIMIT 1")
     suspend fun findByOsm(type: String, osmId: Long): CourseEntity?
 

@@ -3,6 +3,12 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.12 — Shot tracking and My Bag (#12)
+- "Mark shot" on the GPS card saves where you hit from, with the club and lie. Each shot is measured to your next mark, or to the green center for the last approach.
+- My Bag (Settings or Stats): a standard 14-club set to start with; add, rename, change type, remove and reorder clubs.
+- Club distance table: average, typical range (middle half), longest and number of shots, leaving out mishits and GPS glitches.
+- The GPS card suggests the club you usually hit the distance to the green.
+
 ## 0.11 — Stats (#11)
 - New Stats tab: scoring average (18 and 9 holes), score to par, par 3/4/5 averages, fairways, greens in regulation, putts per round and per green hit, scrambling, sand saves, penalties, and a birdie/par/bogey breakdown.
 - Score trend chart.

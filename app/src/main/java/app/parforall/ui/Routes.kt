@@ -15,3 +15,4 @@ import kotlinx.serialization.Serializable
 @Serializable data class FindCourseRoute(val osmType: String = "", val osmId: Long = 0, val name: String = "")
 @Serializable data class HoleMapRoute(val roundId: Long, val hole: Int)
 @Serializable data object HandicapRoute
+@Serializable data object MyBagRoute

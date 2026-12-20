@@ -38,7 +38,7 @@ import app.parforall.update.UpdateState
 import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(onOpenBag: () -> Unit = {}) {
     val container = LocalAppContainer.current
     val settings by container.settings.settings.collectAsStateWithLifecycle(UserSettings())
     val scope = rememberCoroutineScope()
@@ -56,6 +56,11 @@ fun SettingsScreen() {
         }
 
         SectionHeader("On the course")
+        ListItem(
+            headlineContent = { Text("My Bag") },
+            supportingContent = { Text("Your clubs and how far you hit them") },
+            modifier = Modifier.clickable(onClick = onOpenBag),
+        )
         SwitchRow(
             label = "Suggest the next hole",
             supporting = "When you've scored a hole and walk onto the next tee",
