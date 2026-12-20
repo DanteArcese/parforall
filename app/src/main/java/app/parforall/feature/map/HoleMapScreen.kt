@@ -35,11 +35,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parforall.data.db.FeatureType
 import app.parforall.data.location.Fix
 import app.parforall.data.settings.DistanceUnit
+import app.parforall.data.settings.DrawnStyle
 import app.parforall.data.settings.MapLayer
 import app.parforall.data.settings.UserSettings
 import app.parforall.domain.geo.Geo
@@ -80,6 +82,8 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val here = geo?.greenCenter(hole) ?: geo?.tee(hole)
     val layer = MapStyle.layerFor(settings.mapLayer, here)
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val palette = MapStyle.palette(layer, MapStyle.drawnFor(settings.drawnStyle, dark, settings.highContrast))
 
     Scaffold(
         topBar = {
@@ -98,6 +102,18 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
                                 onClick = {
                                     layerMenu = false
                                     scope.launch { container.settings.setMapLayer(l) }
+                                },
+                            )
+                        }
+                        HorizontalDivider()
+                        Text("Drawn map style", Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
+                        DrawnStyle.entries.forEach { d ->
+                            DropdownMenuItem(
+                                text = { Text(MapStyle.label(d)) },
+                                leadingIcon = { RadioButton(selected = layer == MapLayer.COURSE && d == settings.drawnStyle, onClick = null) },
+                                onClick = {
+                                    layerMenu = false
+                                    scope.launch { container.settings.setDrawnStyle(d) }
                                 },
                             )
                         }
@@ -141,7 +157,18 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
                 else -> null
             }
         })
-        val labels = hazards.mapNotNull { h ->
+        val distanceLabels = buildList {
+            val t = target
+            if (from != null && t != null) {
+                val d = Geo.distance(from, t)
+                add(MapLabel(Geo.interpolate(from, t, d / 2), listOf(n(d)), MapLabel.Kind.DISTANCE, anchorX = -0.3f))
+            }
+            if (t != null && green != null) {
+                val d = Geo.distance(t, green)
+                add(MapLabel(Geo.interpolate(t, green, d / 2), listOf(n(d)), MapLabel.Kind.GREEN_DISTANCE, anchorX = -0.3f))
+            }
+        }
+        val labels = distanceLabels + hazards.mapNotNull { h ->
             Hazards.labelSpot(from!!, green, h.hazard.outline)?.let { spot ->
                 MapLabel(spot.at, listOf("carry ${n(h.carry)}", "reach ${n(h.reach)}"), MapLabel.Kind.HAZARD, anchorX = if (spot.rightSide) 0f else 1f)
             }
@@ -159,7 +186,7 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 HoleMapView(
                     features = g.features,
-                    tee = tee, green = green, me = me, target = target, layer = layer,
+                    tee = tee, green = green, me = me, target = target, layer = layer, palette = palette,
                     onTap = { target = it; pressed = null },
                     onLongPress = { pressed = it },
                     modifier = Modifier.fillMaxSize(),

@@ -7,10 +7,12 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.parforall.AppContainer
 import app.parforall.data.db.CourseFeatureEntity
 import app.parforall.data.db.FeatureType
+import app.parforall.data.settings.DrawnStyle
 import app.parforall.data.settings.MapLayer
 import app.parforall.domain.geo.LatLng
 import app.parforall.domain.geo.RingMode
@@ -60,7 +62,7 @@ class HoleMapTest {
         show(c, c.mapTestRound(US_TEE))
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Imagery: USGS", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Map layer").performClick()
-        compose.onNodeWithText("Course").performClick()
+        compose.onNodeWithText("Drawn map").performClick()
         compose.waitUntil(5_000) { runBlocking { c.settings.current().mapLayer } == MapLayer.COURSE }
         compose.onNodeWithText("Course data © OpenStreetMap contributors").assertExists()
     }
@@ -82,9 +84,20 @@ class HoleMapTest {
         show(c, c.mapTestRound(US_TEE))
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("carry", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Map layer").performClick()
-        compose.onNodeWithText("My clubs (mark some shots first)").assertIsNotEnabled()
-        compose.onNodeWithText("Off").performClick()
+        compose.onNodeWithText("My clubs (mark some shots first)").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Off").performScrollTo().performClick()
         compose.waitUntil(5_000) { runBlocking { c.settings.current().ringMode } == RingMode.OFF }
         assertThat(runBlocking { c.settings.current().ringMode }).isEqualTo(RingMode.OFF)
+    }
+
+    @Test fun pickingADrawnStyleSwitchesToTheDrawnMap() {
+        val c = testContainer()
+        show(c, c.realisticHoleRound(US_TEE, turnDeg = 35.0))
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Imagery: USGS", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Map layer").performClick()
+        compose.onNodeWithText("Night").performClick()
+        compose.waitUntil(5_000) { runBlocking { c.settings.current().drawnStyle } == DrawnStyle.NIGHT }
+        assertThat(runBlocking { c.settings.current().mapLayer }).isEqualTo(MapLayer.COURSE)
+        compose.onNodeWithText("Course data © OpenStreetMap contributors").assertExists()
     }
 }
