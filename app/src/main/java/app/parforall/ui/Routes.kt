@@ -7,3 +7,5 @@ import kotlinx.serialization.Serializable
 @Serializable data object HistoryRoute
 @Serializable data object StatsRoute
 @Serializable data object SettingsRoute
+@Serializable data class CourseDetailRoute(val id: Long)
+@Serializable data class CourseEditRoute(val id: Long = 0)

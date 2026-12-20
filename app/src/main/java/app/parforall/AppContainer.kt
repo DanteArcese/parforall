@@ -13,12 +13,15 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
 
 /** Manual dependency container: one instance per process, created by [ParForAllApp]. */
-class AppContainer(context: Context) {
+class AppContainer(
+    context: Context,
+    databaseFactory: (Context) -> ParForAllDatabase = ParForAllDatabase::create,
+) {
     private val appContext = context.applicationContext
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val settings = SettingsRepository(appContext)
-    val database: ParForAllDatabase by lazy { ParForAllDatabase.create(appContext) }
+    val database: ParForAllDatabase by lazy { databaseFactory(appContext) }
     val courses by lazy { CourseRepository(database) }
     val rounds by lazy { RoundRepository(database) }
     val players by lazy { PlayerRepository(database) }
