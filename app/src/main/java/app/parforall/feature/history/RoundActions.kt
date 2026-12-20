@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.ui.platform.LocalContext
+import app.parforall.feature.share.RoundSharer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
@@ -31,7 +34,23 @@ fun RoundActions(d: RoundDetails, onEdit: () -> Unit, onDeleted: () -> Unit) {
     val rounds = LocalAppContainer.current.rounds
     val scope = rememberCoroutineScope()
     var confirm by rememberSaveable { mutableStateOf(false) }
+    var sharing by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    IconButton(onClick = { sharing = true }) { Icon(Icons.Filled.Share, "Share round") }
     IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, "Edit scores") }
+    if (sharing) {
+        AlertDialog(
+            onDismissRequest = { sharing = false },
+            title = { Text("Share round") },
+            text = { Text("Send your scorecard with any app you choose. Par For All doesn't upload it anywhere.") },
+            confirmButton = {
+                TextButton(onClick = { sharing = false; context.startActivity(RoundSharer.imageIntent(context, d)) }) { Text("As picture") }
+            },
+            dismissButton = {
+                TextButton(onClick = { sharing = false; context.startActivity(RoundSharer.textIntent(d)) }) { Text("As text") }
+            },
+        )
+    }
     IconButton(onClick = { confirm = true }) { Icon(Icons.Filled.Delete, "Delete round") }
     if (confirm) {
         AlertDialog(

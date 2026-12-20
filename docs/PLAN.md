@@ -27,7 +27,7 @@ Milestones are in priority order; each item is a GitHub issue.
 ## M5 Play with friends
 - [x] #14 Multiple players in a round with net scoring
 - [x] #15 Side games: Stableford, match play, skins and Nassau
-- [ ] #16 Share a round
+- [x] #16 Share a round
 
 ## M6 Own your data and polish
 - [ ] #17 Backup, restore and CSV export
