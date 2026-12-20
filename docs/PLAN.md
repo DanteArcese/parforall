@@ -19,7 +19,7 @@ Milestones are in priority order; each item is a GitHub issue.
 - [x] #9 Fix course data on the course
 
 ## M4 Improve your game
-- [ ] #10 Handicap index (World Handicap System)
+- [x] #10 Handicap index (World Handicap System)
 - [ ] #11 Stats dashboard and trends
 - [ ] #12 Shot tracking and club distances (My Bag)
 - [ ] #13 Strokes gained analysis

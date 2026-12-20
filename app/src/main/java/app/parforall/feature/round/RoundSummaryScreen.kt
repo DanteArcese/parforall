@@ -87,7 +87,7 @@ fun RoundSummaryScreen(
                 ScorecardGrid(
                     holes = d.round.holeNumbers,
                     pars = d.round.holeNumbers.associateWith { d.round.par(it) },
-                    rows = d.sortedPlayers.map { ScorecardRow(it.player.playerName, d.results(it)) },
+                    rows = d.sortedPlayers.map { d.scorecardRow(it) },
                     modifier = Modifier.padding(8.dp),
                     onHoleClick = onHoleClick,
                 )

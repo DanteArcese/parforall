@@ -220,7 +220,7 @@ fun PlayRoundScreen(
                 ScorecardGrid(
                     holes = holes,
                     pars = holes.associateWith { d.round.par(it) },
-                    rows = d.sortedPlayers.map { ScorecardRow(it.player.playerName, d.results(it)) },
+                    rows = d.sortedPlayers.map { d.scorecardRow(it) },
                     currentHole = holes.getOrNull(pager.currentPage),
                     onHoleClick = { h ->
                         showCard = false

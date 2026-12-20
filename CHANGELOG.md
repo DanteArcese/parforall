@@ -3,6 +3,12 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.10 — Handicap index (#10)
+- Unofficial handicap index using World Handicap System rules: net double bogey, score differentials, best 8 of the last 20 (with the table for fewer scores), 9-hole scores, soft and hard caps, maximum 54.0.
+- Home card with your index and its trend; a Handicap screen lists your scores and marks the ones that count.
+- Course handicap for the chosen tee is shown before you start and fixed for the round; scorecards show the strokes you get on each hole.
+- Choose per round whether it counts (when starting or later on the round summary). You can also enter an index you already have.
+
 ## 0.9 — Fix course data on the course (#9)
 - "Set here" buttons on the GPS card: when standing on the green or tee, save its position for the hole with one tap (with a confirmation that shows GPS accuracy).
 - Long-press on the hole map to set the green center or tee at that spot.

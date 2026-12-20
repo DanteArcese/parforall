@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parforall.data.db.HolesPlayed
+import app.parforall.feature.handicap.formatIndex
 import app.parforall.feature.courses.ColorDot
 import app.parforall.ui.appViewModel
 
@@ -109,6 +110,16 @@ fun RoundSetupScreen(
                             FilterChip(selected = setup.holes == h, onClick = { vm.selectHoles(h) }, label = { Text(label) })
                         }
                 }
+            }
+
+            val index by vm.index.collectAsStateWithLifecycle()
+            index?.let { hi ->
+                val p = RoundSetupViewModel.playerFor(d, setup, hi)
+                Text(
+                    "Course handicap ${p.courseHandicap} · index ${formatIndex(hi)}" +
+                        if (p.slope == null) " (tee has no rating, using par)" else "",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
