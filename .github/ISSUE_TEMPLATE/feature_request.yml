@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest something Par For All should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do on or off the course? What's hard today?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Idea
+      description: How could the app help? Screenshots from other apps are fine as references.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This doesn't need an account, tracking, or sending my data to a new service (or I've explained why it must)
+          required: true
