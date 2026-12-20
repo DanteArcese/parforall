@@ -1,5 +1,15 @@
 package app.parforall.feature.round
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import app.parforall.data.db.CourseDetails
+import app.parforall.feature.players.PlayerDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -112,6 +122,8 @@ fun RoundSetupScreen(
                 }
             }
 
+            PlayersSection(vm, d, setup)
+
             val index by vm.index.collectAsStateWithLifecycle()
             index?.let { hi ->
                 val p = RoundSetupViewModel.playerFor(d, setup, hi)
@@ -134,5 +146,72 @@ fun RoundSetupScreen(
                 Text("Start round", style = MaterialTheme.typography.titleMedium)
             }
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PlayersSection(vm: RoundSetupViewModel, d: CourseDetails, setup: RoundSetup) {
+    val friends by vm.friends.collectAsStateWithLifecycle()
+    var adding by remember { mutableStateOf(false) }
+    var creating by remember { mutableStateOf(false) }
+    val byId = friends.associateBy { it.id }
+    Text("Players", style = MaterialTheme.typography.titleMedium)
+    Text("You", style = MaterialTheme.typography.bodyLarge)
+    setup.guests.forEach { g ->
+        val f = byId[g.playerId] ?: return@forEach
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    f.name + (f.handicapIndex?.let { " · ${formatIndex(it)}" } ?: ""),
+                    Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
+                )
+                IconButton(onClick = { vm.removeGuest(g.playerId) }) { Icon(Icons.Filled.Close, "Remove ${f.name}") }
+            }
+            if (d.sortedTees.size > 1) {
+                val selected = g.teeId ?: setup.teeId ?: d.sortedTees.first().id
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    d.sortedTees.forEach { t ->
+                        FilterChip(
+                            selected = t.id == selected, onClick = { vm.setGuestTee(g.playerId, t.id) },
+                            leadingIcon = { ColorDot(t.color, selected = false, size = 12) },
+                            label = { Text(t.name) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+    if (setup.guests.size < RoundSetupViewModel.MAX_GUESTS) {
+        OutlinedButton(onClick = { if (friends.any { f -> setup.guests.none { it.playerId == f.id } }) adding = true else creating = true }) {
+            Icon(Icons.Filled.PersonAdd, null)
+            Text("Add a player", Modifier.padding(start = 8.dp))
+        }
+    }
+    if (adding) {
+        AlertDialog(
+            onDismissRequest = { adding = false },
+            title = { Text("Add a player") },
+            text = {
+                Column {
+                    friends.filter { f -> setup.guests.none { it.playerId == f.id } }.forEach { f ->
+                        ListItem(
+                            headlineContent = { Text(f.name) },
+                            supportingContent = { Text(f.handicapIndex?.let { "Index ${formatIndex(it)}" } ?: "No handicap") },
+                            modifier = Modifier.clickable { vm.addGuest(f.id); adding = false },
+                        )
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { adding = false; creating = true }) { Text("New player") } },
+            dismissButton = { TextButton(onClick = { adding = false }) { Text("Cancel") } },
+        )
+    }
+    if (creating) {
+        PlayerDialog(
+            initial = null,
+            onDismiss = { creating = false },
+            onSave = { name, index -> vm.createGuest(name, index); creating = false },
+        )
     }
 }

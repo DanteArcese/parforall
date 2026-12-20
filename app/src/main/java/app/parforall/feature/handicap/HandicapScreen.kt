@@ -66,6 +66,13 @@ fun formatIndex(index: Double?): String = when {
     else -> "%.1f".format(index)
 }
 
+/** Parses an index as typed: "12.4", "12,4" or "+1.5" (a plus handicap). Null if invalid or out of range. */
+fun parseIndex(text: String): Double? {
+    val t = text.trim()
+    val v = if (t.startsWith("+")) parseDecimal(t.drop(1))?.let { -it } else parseDecimal(t)
+    return v?.takeIf { it in -10.0..54.0 }
+}
+
 /** Home card: current index and its trend. */
 @Composable
 fun HandicapCard(onOpen: () -> Unit) {
@@ -187,9 +194,7 @@ private fun DifferentialRow(diff: Differential, used: Boolean, rounds: Map<Long,
 @Composable
 private fun ManualIndexDialog(current: Double?, onDismiss: () -> Unit, onSave: (Double?) -> Unit) {
     var text by rememberSaveable { mutableStateOf(current?.let { formatIndex(it) }.orEmpty()) }
-    val parsed = text.trim().let { t ->
-        if (t.startsWith("+")) parseDecimal(t.drop(1))?.let { -it } else parseDecimal(t)
-    }
+    val parsed = parseIndex(text)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Your handicap index") },

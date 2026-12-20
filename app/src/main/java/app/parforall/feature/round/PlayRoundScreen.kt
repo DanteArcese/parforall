@@ -238,6 +238,8 @@ fun PlayRoundScreen(
                         scope.launch { pager.scrollToPage(holes.indexOf(h)) }
                     },
                 )
+                Spacer(Modifier.height(12.dp))
+                LeaderboardCard(d)
                 Spacer(Modifier.height(24.dp))
             }
         }
