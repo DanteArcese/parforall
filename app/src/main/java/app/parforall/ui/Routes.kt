@@ -9,3 +9,6 @@ import kotlinx.serialization.Serializable
 @Serializable data object SettingsRoute
 @Serializable data class CourseDetailRoute(val id: Long)
 @Serializable data class CourseEditRoute(val id: Long = 0)
+@Serializable data class RoundSetupRoute(val courseId: Long = 0)
+@Serializable data class PlayRoundRoute(val roundId: Long)
+@Serializable data class RoundSummaryRoute(val roundId: Long)
