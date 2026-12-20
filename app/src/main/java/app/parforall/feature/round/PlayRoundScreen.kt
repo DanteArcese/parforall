@@ -59,6 +59,7 @@ import app.parforall.data.settings.DistanceUnit
 import app.parforall.data.settings.UserSettings
 import app.parforall.domain.geo.HoleAdvance
 import app.parforall.domain.geo.Rangefinder
+import app.parforall.feature.coursefix.SetHereButtons
 import app.parforall.feature.gps.GpsStatus
 import app.parforall.feature.gps.RangefinderCard
 import app.parforall.ui.LocalAppContainer
@@ -187,6 +188,16 @@ fun PlayRoundScreen(
                         onEnableGps = requestGps,
                         onGoToHole = { n -> scope.launch { pager.animateScrollToPage(holes.indexOf(n)) } },
                         extra = {
+                            val courseId = d.round.courseId
+                            if (courseId != null && fix != null) {
+                                var fixing by remember { mutableStateOf(false) }
+                                if (status is GpsStatus.NoGreen || fixing) {
+                                    SetHereButtons(courseId, hole, fix?.position,
+                                        fix?.accuracyMeters?.let { "±${Rangefinder.toUnits(it.toDouble(), yards)} ${if (yards) "yds" else "m"}" })
+                                } else {
+                                    TextButton(onClick = { fixing = true }) { Text("Green or tee in the wrong place?") }
+                                }
+                            }
                             if (onOpenMap != null) {
                                 OutlinedButton(onClick = { onOpenMap(hole) }, modifier = Modifier.fillMaxWidth()) {
                                     Icon(Icons.Filled.Map, null)

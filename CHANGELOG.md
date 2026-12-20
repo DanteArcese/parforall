@@ -3,6 +3,11 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.9 — Fix course data on the course (#9)
+- "Set here" buttons on the GPS card: when standing on the green or tee, save its position for the hole with one tap (with a confirmation that shows GPS accuracy).
+- Long-press on the hole map to set the green center or tee at that spot.
+- Fixes are saved to the course and kept when the course is downloaded again.
+
 ## 0.8 — Hole map (#8)
 - "Hole map" on the GPS card opens an OpenStreetMap view of the hole, turned so the green is at the top, with greens, fairways, bunkers, water, the hole line and you.
 - Tap anywhere to place a target: distance from you (or the tee) to the target and from the target to the green.

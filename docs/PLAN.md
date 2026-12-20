@@ -16,7 +16,7 @@ Milestones are in priority order; each item is a GitHub issue.
 - [x] #6 Find and download courses from OpenStreetMap
 - [x] #7 GPS rangefinder: front / center / back of the green
 - [x] #8 Hole map with tap-to-measure distances and hazards
-- [ ] #9 Fix course data on the course
+- [x] #9 Fix course data on the course
 
 ## M4 Improve your game
 - [ ] #10 Handicap index (World Handicap System)

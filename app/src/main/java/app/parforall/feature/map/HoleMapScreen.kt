@@ -43,21 +43,21 @@ import app.parforall.domain.geo.HazardKind
 import app.parforall.domain.geo.Hazards
 import app.parforall.domain.geo.LatLng
 import app.parforall.domain.geo.Rangefinder
-import app.parforall.feature.round.CourseGeo
+import app.parforall.feature.coursefix.PositionKind
+import app.parforall.feature.coursefix.SetPositionDialog
+import androidx.compose.material3.OutlinedButton
 import app.parforall.feature.round.PlayRoundViewModel
 import app.parforall.ui.LocalAppContainer
 import app.parforall.ui.appViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
-/** Slot for extra controls under the map (e.g. "Set green here" in #9). */
-typealias MapTools = @Composable (geo: CourseGeo, hole: Int, me: LatLng?, pressed: LatLng?, clearPressed: () -> Unit) -> Unit
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit, tools: MapTools = { _, _, _, _, _ -> }) {
+fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
     val vm = appViewModel("map-$roundId") { PlayRoundViewModel(roundId, it) }
     val geo by vm.geo.collectAsStateWithLifecycle()
+    val details by vm.details.collectAsStateWithLifecycle()
     val container = LocalAppContainer.current
     val settings by container.settings.settings.collectAsStateWithLifecycle(UserSettings())
     val yards = settings.units == DistanceUnit.YARDS
@@ -120,7 +120,26 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit, tools: MapTools 
                             style = MaterialTheme.typography.titleMedium)
                         else -> Text("Tap the map to measure.")
                     }
-                    tools(g, hole, me, pressed) { pressed = null }
+                    val courseId = details?.round?.courseId
+                    val p = pressed
+                    if (courseId != null && p != null) {
+                        var asking by remember(p) { mutableStateOf<PositionKind?>(null) }
+                        Text("Pressed point: ${if (from != null) d(Geo.distance(from, p)) + " from ${fromLabel.lowercase()}" else ""}",
+                            style = MaterialTheme.typography.titleSmall)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { asking = PositionKind.GREEN }) { Text("Green center here") }
+                            OutlinedButton(onClick = { asking = PositionKind.TEE }) { Text("Tee here") }
+                            TextButton(onClick = { pressed = null }) { Text("Cancel") }
+                        }
+                        asking?.let { kind ->
+                            SetPositionDialog(courseId, hole, kind, p, how = "The point you pressed on the map is used.") {
+                                asking = null
+                                pressed = null
+                            }
+                        }
+                    } else if (courseId != null) {
+                        Text("Long-press the map to place this hole's green center or tee.", style = MaterialTheme.typography.bodySmall)
+                    }
                     if (from != null) {
                         val hazards = Hazards.distances(from, green, g.featuresFor(hole).mapNotNull { f ->
                             when (f.type) {
