@@ -3,6 +3,12 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.14 — Play with friends (#14)
+- Players list (Settings → Players): the people you play with, each with an optional handicap index.
+- Add up to three players to a round, each on their own tee; their course and playing handicaps are worked out for the round.
+- Enter everyone's score on each hole page; the scorecard shows each player's handicap strokes as dots.
+- Leaderboard (gross or net) in the scorecard sheet and on the round summary.
+
 ## 0.13 — Strokes gained (#13)
 - Strokes gained off the tee, on approach, around the green and putting, per round (on the round summary) and averaged on the Stats tab, with a plain explanation.
 - Uses the shots you mark on the GPS card and the putts you enter; an optional "First putt" distance on each hole makes putting more accurate.

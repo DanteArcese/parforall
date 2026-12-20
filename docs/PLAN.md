@@ -25,7 +25,7 @@ Milestones are in priority order; each item is a GitHub issue.
 - [x] #13 Strokes gained analysis
 
 ## M5 Play with friends
-- [ ] #14 Multiple players in a round with net scoring
+- [x] #14 Multiple players in a round with net scoring
 - [ ] #15 Side games: Stableford, match play, skins and Nassau
 - [ ] #16 Share a round
 

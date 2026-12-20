@@ -16,6 +16,7 @@ import app.parforall.feature.history.RoundActions
 import app.parforall.feature.findcourse.FindCourseScreen
 import app.parforall.feature.home.HomeScreen
 import app.parforall.feature.shots.MyBagScreen
+import app.parforall.feature.players.PlayersScreen
 import app.parforall.feature.sg.RoundSgCard
 import app.parforall.feature.stats.StatsScreen
 import app.parforall.feature.handicap.HandicapCard
@@ -142,7 +143,10 @@ fun ParForAllNavHost(nav: NavHostController, modifier: Modifier = Modifier) {
             })
         }
         composable<StatsRoute> { StatsScreen(onOpenBag = { nav.navigate(MyBagRoute) }) }
-        composable<SettingsRoute> { SettingsScreen(onOpenBag = { nav.navigate(MyBagRoute) }) }
+        composable<SettingsRoute> {
+            SettingsScreen(onOpenBag = { nav.navigate(MyBagRoute) }, onOpenPlayers = { nav.navigate(PlayersRoute) })
+        }
+        composable<PlayersRoute> { PlayersScreen(onBack = { nav.popBackStack() }) }
         composable<MyBagRoute> { MyBagScreen(onBack = { nav.popBackStack() }) }
     }
 }

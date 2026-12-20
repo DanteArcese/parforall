@@ -6,6 +6,7 @@ import app.parforall.AppContainer
 import app.parforall.data.db.CourseDetails
 import app.parforall.data.db.CourseEntity
 import app.parforall.data.db.HolesPlayed
+import app.parforall.data.db.PlayerEntity
 import app.parforall.data.db.RoundEntity
 import app.parforall.data.db.RoundPlayerEntity
 import app.parforall.data.db.TeeSetEntity
@@ -21,8 +22,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** A playing partner added to the round, with their tee (null = same as yours). */
+data class Guest(val playerId: Long, val teeId: Long? = null)
+
 data class RoundSetup(
     val courseId: Long = 0,
+    val guests: List<Guest> = emptyList(),
     val teeId: Long? = null,
     val holes: HolesPlayed = HolesPlayed.ALL,
     val countsForHandicap: Boolean = true,
@@ -45,7 +50,29 @@ class RoundSetupViewModel(initialCourseId: Long, private val c: AppContainer) : 
     val index: StateFlow<Double?> = c.handicap.observe().map { it.index }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun selectCourse(id: Long) = _setup.update { it.copy(courseId = id, teeId = null, holes = HolesPlayed.ALL) }
+    /** Saved players other than you. */
+    val friends: StateFlow<List<PlayerEntity>> = c.players.observePlayers().map { list -> list.filter { !it.isMe } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun selectCourse(id: Long) = _setup.update {
+        it.copy(courseId = id, teeId = null, holes = HolesPlayed.ALL, guests = it.guests.map { g -> g.copy(teeId = null) })
+    }
+    fun addGuest(playerId: Long) = _setup.update {
+        if (it.guests.size >= MAX_GUESTS || it.guests.any { g -> g.playerId == playerId }) it
+        else it.copy(guests = it.guests + Guest(playerId))
+    }
+    fun removeGuest(playerId: Long) = _setup.update { it.copy(guests = it.guests.filter { g -> g.playerId != playerId }) }
+    fun setGuestTee(playerId: Long, teeId: Long) = _setup.update {
+        it.copy(guests = it.guests.map { g -> if (g.playerId == playerId) g.copy(teeId = teeId) else g })
+    }
+
+    /** Saves a new friend and adds them to the round. */
+    fun createGuest(name: String, index: Double?) {
+        viewModelScope.launch {
+            val id = c.players.save(PlayerEntity(name = name.trim(), handicapIndex = index))
+            addGuest(id)
+        }
+    }
     fun selectTee(id: Long) = _setup.update { it.copy(teeId = id) }
     fun selectHoles(h: HolesPlayed) = _setup.update { it.copy(holes = h) }
     fun setCounts(v: Boolean) = _setup.update { it.copy(countsForHandicap = v) }
@@ -57,12 +84,31 @@ class RoundSetupViewModel(initialCourseId: Long, private val c: AppContainer) : 
             val me = c.players.me()
             val round = buildRound(d, s.holes, s.countsForHandicap)
             val player = playerFor(d, s, c.handicap.current().index).copy(playerId = me.id, playerName = me.name)
-            val id = c.rounds.start(round, listOf(player))
+            val byId = friends.value.associateBy { it.id }
+            val others = s.guests.mapNotNull { g ->
+                val f = byId[g.playerId] ?: return@mapNotNull null
+                guestFor(d, s, g, f)
+            }
+            val id = c.rounds.start(round, listOf(player) + others)
             _setup.update { it.copy(startedRoundId = id) }
         }
     }
 
     companion object {
+        const val MAX_GUESTS = 3
+
+        /** A partner set up for this course and holes, on their tee (or yours), with their own index. */
+        fun guestFor(d: CourseDetails, s: RoundSetup, g: Guest, f: PlayerEntity): RoundPlayerEntity {
+            val tee = d.sortedTees.firstOrNull { it.id == g.teeId }
+                ?: d.sortedTees.firstOrNull { it.id == s.teeId } ?: d.sortedTees.firstOrNull()
+            val round = buildRound(d, s.holes, s.countsForHandicap)
+            val par = round.holeNumbers.sumOf { round.par(it) }
+            return buildPlayer(
+                f.id, f.name, isMe = false, tee = tee, holes = round.holesPlayed, courseHoles = d.course.holeCount,
+                index = f.handicapIndex, par = par,
+            )
+        }
+
         /** "Me" as set up for this course, tee and holes, with the handicap for the round. */
         fun playerFor(d: CourseDetails, s: RoundSetup, index: Double?): RoundPlayerEntity {
             val tee = d.sortedTees.firstOrNull { it.id == s.teeId } ?: d.sortedTees.firstOrNull()
