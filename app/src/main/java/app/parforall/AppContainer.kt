@@ -1,6 +1,11 @@
 package app.parforall
 
 import android.content.Context
+import app.parforall.data.db.ParForAllDatabase
+import app.parforall.data.repo.ClubRepository
+import app.parforall.data.repo.CourseRepository
+import app.parforall.data.repo.PlayerRepository
+import app.parforall.data.repo.RoundRepository
 import app.parforall.data.settings.SettingsRepository
 import app.parforall.update.UpdateManager
 import kotlinx.coroutines.CoroutineScope
@@ -13,5 +18,10 @@ class AppContainer(context: Context) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val settings = SettingsRepository(appContext)
+    val database: ParForAllDatabase by lazy { ParForAllDatabase.create(appContext) }
+    val courses by lazy { CourseRepository(database) }
+    val rounds by lazy { RoundRepository(database) }
+    val players by lazy { PlayerRepository(database) }
+    val clubs by lazy { ClubRepository(database) }
     val updates = UpdateManager(appContext, settings, appScope)
 }

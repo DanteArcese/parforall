@@ -5,7 +5,7 @@ Milestones are in priority order; each item is a GitHub issue.
 
 ## M1 Foundation
 - [x] #1 Project foundation: Android app, CI, signed releases and in-app updater
-- [ ] #2 Data model and local database
+- [x] #2 Data model and local database
 
 ## M2 Keep score (MVP)
 - [ ] #3 Course library: add and edit courses by hand
