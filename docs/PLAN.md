@@ -32,7 +32,7 @@ Milestones are in priority order; each item is a GitHub issue.
 ## M6 Own your data and polish
 - [x] #17 Backup, restore and CSV export
 - [x] #18 In-app feedback, about screen and attributions
-- [ ] #19 On-course polish: keep screen on, battery-friendly GPS, themes and big buttons
+- [x] #19 On-course polish: keep screen on, battery-friendly GPS, themes and big buttons
 
 ## Later (needs owner approval: new network destination or SDK)
 - "Plays like" distance from wind and elevation (needs a weather/elevation service).

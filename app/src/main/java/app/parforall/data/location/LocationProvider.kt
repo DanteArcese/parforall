@@ -9,6 +9,7 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Looper
 import androidx.core.content.ContextCompat
+import app.parforall.domain.geo.GpsPace
 import app.parforall.domain.geo.LatLng
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -32,21 +33,31 @@ class LocationProvider(private val context: Context) {
     } ?: false
 
     /**
-     * Live fixes while collected. GPS is turned off as soon as collection stops.
-     * [minDistanceMeters] lets the system skip updates while you stand still.
+     * Live fixes while collected. GPS is turned off as soon as collection stops (screens collect
+     * with the lifecycle, so it also stops while the app is in the background). While you stand
+     * still the rate drops, see [GpsPace].
      */
     @SuppressLint("MissingPermission")
-    fun updates(intervalMillis: Long = 2_000, minDistanceMeters: Float = 1f): Flow<Fix> = callbackFlow {
+    fun updates(pace: GpsPace = GpsPace()): Flow<Fix> = callbackFlow {
         val m = manager
         if (m == null || !hasPermission()) {
             close()
             return@callbackFlow
         }
-        val listener = LocationListener { trySend(it.toFix()) }
+        lateinit var listener: LocationListener
+        fun register(intervalMillis: Long) {
+            m.removeUpdates(listener)
+            listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+                .filter { runCatching { m.isProviderEnabled(it) }.getOrDefault(false) }
+                .forEach { m.requestLocationUpdates(it, intervalMillis, 1f, listener, Looper.getMainLooper()) }
+        }
+        listener = LocationListener { loc ->
+            val fix = loc.toFix()
+            trySend(fix)
+            pace.onFix(fix.position, fix.timeMillis, fix.accuracyMeters)?.let(::register)
+        }
         lastKnown()?.let { trySend(it) }
-        listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-            .filter { runCatching { m.isProviderEnabled(it) }.getOrDefault(false) }
-            .forEach { m.requestLocationUpdates(it, intervalMillis, minDistanceMeters, listener, Looper.getMainLooper()) }
+        register(pace.interval)
         awaitClose { m.removeUpdates(listener) }
     }
 

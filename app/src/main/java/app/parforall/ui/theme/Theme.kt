@@ -33,16 +33,73 @@ private val DarkColors = darkColorScheme(
     tertiary = FlagYellow,
 )
 
+/** Strong contrast for bright sunlight: near-black text on white, deeper accent colors. */
+private val HighContrastLight = lightColorScheme(
+    primary = Color(0xFF003300),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF003300),
+    onPrimaryContainer = Color.White,
+    secondary = Color(0xFF3E2723),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFFFE082),
+    onSecondaryContainer = Color.Black,
+    tertiary = Color(0xFF002F6C),
+    background = Color.White,
+    onBackground = Color.Black,
+    surface = Color.White,
+    onSurface = Color.Black,
+    surfaceVariant = Color(0xFFE6E6E6),
+    onSurfaceVariant = Color.Black,
+    surfaceContainer = Color(0xFFF0F0F0),
+    surfaceContainerHigh = Color(0xFFE8E8E8),
+    surfaceContainerHighest = Color(0xFFE0E0E0),
+    surfaceContainerLow = Color(0xFFF7F7F7),
+    outline = Color.Black,
+    outlineVariant = Color(0xFF444444),
+    error = Color(0xFF9B0000),
+)
+
+private val HighContrastDark = darkColorScheme(
+    primary = Color(0xFFB9F6CA),
+    onPrimary = Color.Black,
+    primaryContainer = Color(0xFFB9F6CA),
+    onPrimaryContainer = Color.Black,
+    secondary = Color(0xFFFFE082),
+    onSecondary = Color.Black,
+    secondaryContainer = Color(0xFFFFE082),
+    onSecondaryContainer = Color.Black,
+    tertiary = Color(0xFFFFEB3B),
+    background = Color.Black,
+    onBackground = Color.White,
+    surface = Color.Black,
+    onSurface = Color.White,
+    surfaceVariant = Color(0xFF1E1E1E),
+    onSurfaceVariant = Color.White,
+    surfaceContainer = Color(0xFF141414),
+    surfaceContainerHigh = Color(0xFF1E1E1E),
+    surfaceContainerHighest = Color(0xFF282828),
+    surfaceContainerLow = Color(0xFF0A0A0A),
+    outline = Color.White,
+    outlineVariant = Color(0xFFBBBBBB),
+    error = Color(0xFFFF8A80),
+)
+
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 @Composable
-fun ParForAllTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -> Unit) {
+fun ParForAllTheme(mode: ThemeMode = ThemeMode.SYSTEM, highContrast: Boolean = false, content: @Composable () -> Unit) {
     val dark = when (mode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
-    MaterialTheme(colorScheme = if (dark) DarkColors else LightColors, content = content)
+    val colors = when {
+        highContrast && dark -> HighContrastDark
+        highContrast -> HighContrastLight
+        dark -> DarkColors
+        else -> LightColors
+    }
+    MaterialTheme(colorScheme = colors, content = content)
 }
 
 /** Score colors shared by scorecards. */

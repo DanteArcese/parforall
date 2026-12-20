@@ -66,6 +66,7 @@ import app.parforall.feature.shots.ShotSection
 import app.parforall.feature.games.GamesStatusCard
 import app.parforall.feature.games.scrambleTeams
 import app.parforall.ui.LocalAppContainer
+import app.parforall.ui.components.KeepScreenOn
 import app.parforall.ui.appViewModel
 import app.parforall.ui.components.rememberLocationRequest
 import kotlinx.coroutines.flow.Flow
@@ -114,6 +115,7 @@ fun PlayRoundScreen(
     }
     val fix by fixFlow.collectAsStateWithLifecycle(null)
     val yards = settings.units == DistanceUnit.YARDS
+    KeepScreenOn(settings.keepScreenOn && !editing)
 
     val me = d.me
     val myResults = me?.let { d.results(it) }.orEmpty()
