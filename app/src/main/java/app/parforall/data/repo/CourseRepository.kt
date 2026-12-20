@@ -2,11 +2,19 @@ package app.parforall.data.repo
 
 import androidx.room.withTransaction
 import app.parforall.data.db.CourseDetails
+import app.parforall.data.db.CourseSource
+import app.parforall.data.db.FeatureType
 import app.parforall.data.db.CourseEntity
 import app.parforall.data.db.CourseFeatureEntity
 import app.parforall.data.db.HoleEntity
 import app.parforall.data.db.ParForAllDatabase
 import app.parforall.data.db.TeeSetEntity
+import app.parforall.domain.course.TeeColors
+import app.parforall.domain.geo.Geo
+import app.parforall.domain.osm.ImportMerge
+import app.parforall.domain.osm.ImportedCourse
+import app.parforall.domain.osm.OsmFeatureKind
+import app.parforall.domain.osm.SavedHole
 import kotlinx.coroutines.flow.Flow
 
 class CourseRepository(private val db: ParForAllDatabase) {
@@ -51,4 +59,57 @@ class CourseRepository(private val db: ParForAllDatabase) {
     suspend fun updateHole(hole: HoleEntity) = dao.upsertHole(hole)
 
     suspend fun delete(id: Long) = dao.deleteCourse(id)
+
+    /** Saves a downloaded course, or updates the existing copy keeping your edits and tees. */
+    suspend fun saveImported(imported: ImportedCourse): Long = db.withTransaction {
+        val existing = dao.findByOsm(imported.osmType, imported.osmId)?.let { dao.details(it.id) }
+        val merged = ImportMerge.merge(existing?.holes?.map { it.toSaved() }.orEmpty(), imported)
+        val course = (existing?.course ?: CourseEntity(
+            name = imported.name, location = imported.location, source = CourseSource.OSM,
+            osmType = imported.osmType, osmId = imported.osmId,
+        )).copy(
+            holeCount = imported.holeCount,
+            latitude = imported.center?.lat ?: existing?.course?.latitude,
+            longitude = imported.center?.lon ?: existing?.course?.longitude,
+        )
+        val oldHoles = existing?.holes?.associateBy { it.number }.orEmpty()
+        val holes = merged.map { m ->
+            (oldHoles[m.number] ?: HoleEntity(courseId = course.id, number = m.number)).copy(
+                par = m.par, strokeIndex = m.strokeIndex,
+                greenLat = m.green?.lat, greenLon = m.green?.lon, greenEdited = m.greenEdited,
+                teeLat = m.tee?.lat, teeLon = m.tee?.lon, teeEdited = m.teeEdited,
+            )
+        }
+        val tees = existing?.sortedTees ?: listOf(
+            TeeSetEntity(
+                courseId = 0, name = "Map", color = TeeColors.WHITE,
+                yardages = imported.holes.map { h -> h.lengthMeters?.let { Math.round(it * Geo.YARDS_PER_METER).toInt() } ?: 0 },
+            ),
+        )
+        val id = save(course, holes, tees)
+        replaceFeatures(id, imported.features.map { f ->
+            CourseFeatureEntity(courseId = id, holeNumber = f.holeNumber, type = f.kind.toType(), points = f.points, closed = f.closed)
+        })
+        id
+    }
+
+    /** What re-downloading [imported] would change, for the preview. Empty list for new courses. */
+    suspend fun importChanges(imported: ImportedCourse, yards: Boolean): List<String>? {
+        val existing = dao.findByOsm(imported.osmType, imported.osmId)?.let { dao.details(it.id) } ?: return null
+        val saved = existing.holes.map { it.toSaved() }
+        return ImportMerge.changes(saved, ImportMerge.merge(saved, imported), yards)
+    }
+
+    private fun HoleEntity.toSaved() = SavedHole(number, par, strokeIndex, greenCenter, greenEdited, tee, teeEdited)
+
+    private fun OsmFeatureKind.toType(): FeatureType = when (this) {
+        OsmFeatureKind.HOLE_PATH -> FeatureType.HOLE_PATH
+        OsmFeatureKind.GREEN -> FeatureType.GREEN
+        OsmFeatureKind.TEE -> FeatureType.TEE
+        OsmFeatureKind.FAIRWAY -> FeatureType.FAIRWAY
+        OsmFeatureKind.BUNKER -> FeatureType.BUNKER
+        OsmFeatureKind.WATER -> FeatureType.WATER
+        OsmFeatureKind.LATERAL_WATER -> FeatureType.LATERAL_WATER
+        OsmFeatureKind.ROUGH -> FeatureType.ROUGH
+    }
 }

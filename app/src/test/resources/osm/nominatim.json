@@ -1,0 +1,35 @@
+[
+ {
+  "place_id": 1,
+  "osm_type": "way",
+  "osm_id": 100,
+  "lat": "45.0018",
+  "lon": "-92.9949",
+  "category": "leisure",
+  "type": "golf_course",
+  "name": "Maple Hollow Golf Club",
+  "display_name": "Maple Hollow Golf Club, Springfield, Minnesota, United States"
+ },
+ {
+  "place_id": 2,
+  "osm_type": "node",
+  "osm_id": 7,
+  "lat": "45.0",
+  "lon": "-93.0",
+  "category": "amenity",
+  "type": "restaurant",
+  "name": "Maple Hollow Diner",
+  "display_name": "Maple Hollow Diner, Springfield"
+ },
+ {
+  "place_id": 3,
+  "osm_type": "relation",
+  "osm_id": 8,
+  "lat": "44.9",
+  "lon": "-93.2",
+  "category": "leisure",
+  "type": "golf_course",
+  "name": "",
+  "display_name": "Maple Hollow North, Lakeville, United States"
+ }
+]

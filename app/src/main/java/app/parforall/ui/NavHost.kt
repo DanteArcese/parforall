@@ -13,7 +13,13 @@ import app.parforall.data.db.RoundStatus
 import app.parforall.feature.history.HistoryScreen
 import app.parforall.feature.history.LastRoundCard
 import app.parforall.feature.history.RoundActions
+import app.parforall.feature.findcourse.FindCourseScreen
 import app.parforall.feature.home.HomeScreen
+import app.parforall.domain.osm.CourseSearchResult
+import app.parforall.data.db.CourseSource
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.fillMaxWidth
 import app.parforall.feature.round.PlayRoundScreen
 import app.parforall.feature.round.RoundSetupScreen
 import app.parforall.feature.round.RoundSummaryScreen
@@ -64,6 +70,7 @@ fun ParForAllNavHost(nav: NavHostController, modifier: Modifier = Modifier) {
             CoursesScreen(
                 onOpen = { nav.navigate(CourseDetailRoute(it)) },
                 onAdd = { nav.navigate(CourseEditRoute()) },
+                onFindOnline = { nav.navigate(FindCourseRoute()) },
             )
         }
         composable<CourseDetailRoute> { entry ->
@@ -73,6 +80,27 @@ fun ParForAllNavHost(nav: NavHostController, modifier: Modifier = Modifier) {
                 onBack = { nav.popBackStack() },
                 onEdit = { nav.navigate(CourseEditRoute(id)) },
                 onPlay = { nav.navigate(RoundSetupRoute(id)) },
+                extraActions = { d ->
+                    val type = d.course.osmType
+                    val osmId = d.course.osmId
+                    if (d.course.source == CourseSource.OSM && type != null && osmId != null) {
+                        OutlinedButton(
+                            onClick = { nav.navigate(FindCourseRoute(type, osmId, d.course.name)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Update from OpenStreetMap") }
+                    }
+                },
+            )
+        }
+        composable<FindCourseRoute> { entry ->
+            val r = entry.toRoute<FindCourseRoute>()
+            FindCourseScreen(
+                onSaved = { id ->
+                    nav.popBackStack()
+                    if (r.osmId == 0L) nav.navigate(CourseDetailRoute(id))
+                },
+                onBack = { nav.popBackStack() },
+                redownload = if (r.osmId != 0L) CourseSearchResult(r.osmType, r.osmId, r.name, "", null) else null,
             )
         }
         composable<CourseEditRoute> { entry ->

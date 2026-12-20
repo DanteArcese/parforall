@@ -2,6 +2,8 @@ package app.parforall
 
 import android.content.Context
 import app.parforall.data.db.ParForAllDatabase
+import app.parforall.data.location.LocationProvider
+import app.parforall.data.osm.OsmClient
 import app.parforall.data.repo.ClubRepository
 import app.parforall.data.repo.CourseRepository
 import app.parforall.data.repo.PlayerRepository
@@ -27,4 +29,6 @@ class AppContainer(
     val players by lazy { PlayerRepository(database) }
     val clubs by lazy { ClubRepository(database) }
     val updates = UpdateManager(appContext, settings, appScope)
+    val osm = OsmClient()
+    val location = LocationProvider(appContext)
 }

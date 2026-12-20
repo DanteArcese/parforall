@@ -12,3 +12,4 @@ import kotlinx.serialization.Serializable
 @Serializable data class RoundSetupRoute(val courseId: Long = 0)
 @Serializable data class PlayRoundRoute(val roundId: Long, val editing: Boolean = false, val startHole: Int = 0)
 @Serializable data class RoundSummaryRoute(val roundId: Long)
+@Serializable data class FindCourseRoute(val osmType: String = "", val osmId: Long = 0, val name: String = "")

@@ -1,0 +1,39 @@
+{
+ "elements": [
+  {
+   "type": "way",
+   "id": 100,
+   "center": {
+    "lat": 45.0017986,
+    "lon": -92.9949127
+   },
+   "tags": {
+    "leisure": "golf_course",
+    "name": "Maple Hollow Golf Club",
+    "addr:city": "Springfield"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200,
+   "center": {
+    "lat": 45.0017986,
+    "lon": -92.8855352
+   },
+   "tags": {
+    "leisure": "golf_course",
+    "name": "Riverbend Links"
+   }
+  },
+  {
+   "type": "node",
+   "id": 300,
+   "lat": 45.1,
+   "lon": -93.1,
+   "tags": {
+    "leisure": "golf_course",
+    "name": "Node Course"
+   }
+  }
+ ]
+}

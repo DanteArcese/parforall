@@ -13,7 +13,7 @@ Milestones are in priority order; each item is a GitHub issue.
 - [x] #5 Round history and round summary
 
 ## M3 GPS on the course
-- [ ] #6 Find and download courses from OpenStreetMap
+- [x] #6 Find and download courses from OpenStreetMap
 - [ ] #7 GPS rangefinder: front / center / back of the green
 - [ ] #8 Hole map with tap-to-measure distances and hazards
 - [ ] #9 Fix course data on the course
