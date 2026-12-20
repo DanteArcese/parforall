@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +33,7 @@ import app.parforall.BuildConfig
 import app.parforall.data.settings.DistanceUnit
 import app.parforall.data.settings.UserSettings
 import app.parforall.ui.LocalAppContainer
+import app.parforall.feature.about.Feedback
 import app.parforall.feature.backup.DataSection
 import app.parforall.ui.components.SectionHeader
 import app.parforall.ui.theme.ThemeMode
@@ -39,7 +41,8 @@ import app.parforall.update.UpdateState
 import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsScreen(onOpenBag: () -> Unit = {}, onOpenPlayers: () -> Unit = {}) {
+fun SettingsScreen(onOpenBag: () -> Unit = {}, onOpenPlayers: () -> Unit = {}, onOpenAbout: () -> Unit = {}) {
+    val context = LocalContext.current
     val container = LocalAppContainer.current
     val settings by container.settings.settings.collectAsStateWithLifecycle(UserSettings())
     val scope = rememberCoroutineScope()
@@ -98,8 +101,14 @@ fun SettingsScreen(onOpenBag: () -> Unit = {}, onOpenPlayers: () -> Unit = {}) {
 
         SectionHeader("About")
         ListItem(
-            headlineContent = { Text("Version") },
-            supportingContent = { Text(BuildConfig.VERSION_NAME) },
+            headlineContent = { Text("Send feedback") },
+            supportingContent = { Text("Report a problem or suggest something, on GitHub") },
+            modifier = Modifier.clickable { Feedback.open(context) },
+        )
+        ListItem(
+            headlineContent = { Text("About Par For All") },
+            supportingContent = { Text("Version ${BuildConfig.VERSION_NAME} · licenses and credits") },
+            modifier = Modifier.clickable(onClick = onOpenAbout),
         )
     }
 }

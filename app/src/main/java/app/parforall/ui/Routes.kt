@@ -17,3 +17,4 @@ import kotlinx.serialization.Serializable
 @Serializable data object HandicapRoute
 @Serializable data object MyBagRoute
 @Serializable data object PlayersRoute
+@Serializable data object AboutRoute

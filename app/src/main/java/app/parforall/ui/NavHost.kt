@@ -6,6 +6,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import app.parforall.feature.about.AboutScreen
 import app.parforall.feature.courses.CourseDetailScreen
 import app.parforall.feature.courses.CourseEditScreen
 import app.parforall.feature.courses.CoursesScreen
@@ -144,9 +145,14 @@ fun ParForAllNavHost(nav: NavHostController, modifier: Modifier = Modifier) {
         }
         composable<StatsRoute> { StatsScreen(onOpenBag = { nav.navigate(MyBagRoute) }) }
         composable<SettingsRoute> {
-            SettingsScreen(onOpenBag = { nav.navigate(MyBagRoute) }, onOpenPlayers = { nav.navigate(PlayersRoute) })
+            SettingsScreen(
+                onOpenBag = { nav.navigate(MyBagRoute) },
+                onOpenPlayers = { nav.navigate(PlayersRoute) },
+                onOpenAbout = { nav.navigate(AboutRoute) },
+            )
         }
         composable<PlayersRoute> { PlayersScreen(onBack = { nav.popBackStack() }) }
         composable<MyBagRoute> { MyBagScreen(onBack = { nav.popBackStack() }) }
+        composable<AboutRoute> { AboutScreen(onBack = { nav.popBackStack() }) }
     }
 }
