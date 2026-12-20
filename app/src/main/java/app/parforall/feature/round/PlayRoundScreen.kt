@@ -1,0 +1,290 @@
+package app.parforall.feature.round
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parforall.data.db.FairwayResult
+import app.parforall.data.db.RoundDetails
+import app.parforall.data.db.RoundPlayerDetails
+import app.parforall.data.db.RoundStatus
+import app.parforall.domain.scoring.Scoring
+import app.parforall.ui.appViewModel
+import app.parforall.ui.components.ScorecardGrid
+import app.parforall.ui.components.ScorecardRow
+import app.parforall.ui.components.Stepper
+import kotlinx.coroutines.launch
+
+/** Extra content shown on each hole page above the score (GPS distances etc.). */
+typealias HoleExtras = @Composable (details: RoundDetails, hole: Int) -> Unit
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PlayRoundScreen(
+    roundId: Long,
+    onFinished: (Long) -> Unit,
+    onExit: () -> Unit,
+    holeExtras: HoleExtras = { _, _ -> },
+) {
+    val vm = appViewModel("play-$roundId") { PlayRoundViewModel(roundId, it) }
+    val details by vm.details.collectAsStateWithLifecycle()
+    val d = details ?: return
+    val holes = d.round.holeNumbers
+    val pager = rememberPagerState(initialPage = holes.indexOf(d.round.currentHole).coerceAtLeast(0)) { holes.size }
+    val scope = rememberCoroutineScope()
+    var showCard by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    var confirmFinish by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.currentPage }.collect { vm.setCurrentHole(holes[it]) }
+    }
+
+    val me = d.me
+    val myResults = me?.let { d.results(it) }.orEmpty()
+    val played = myResults.filter { it.played }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(d.round.courseName, maxLines = 1)
+                        val status = if (played.isEmpty()) "Not started"
+                        else "Thru ${played.size} · ${Scoring.formatToPar(Scoring.toPar(played))}"
+                        Text(status, style = MaterialTheme.typography.bodyMedium)
+                    }
+                },
+                navigationIcon = { IconButton(onClick = onExit) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Leave round") } },
+                actions = {
+                    IconButton(onClick = { showCard = true }) { Icon(Icons.Filled.GridOn, "Scorecard") }
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text("Finish round") }, onClick = { menu = false; confirmFinish = true })
+                        DropdownMenuItem(text = { Text("Discard round") }, onClick = { menu = false; confirmDiscard = true })
+                    }
+                },
+            )
+        },
+        bottomBar = {
+            Row(
+                Modifier.fillMaxWidth().padding(12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val page = pager.currentPage
+                OutlinedButton(
+                    onClick = { scope.launch { pager.animateScrollToPage(page - 1) } },
+                    enabled = page > 0,
+                    modifier = Modifier.height(56.dp),
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
+                    if (page > 0) Text(" Hole ${holes[page - 1]}")
+                }
+                if (page < holes.lastIndex) {
+                    Button(onClick = { scope.launch { pager.animateScrollToPage(page + 1) } }, modifier = Modifier.height(56.dp)) {
+                        Text("Hole ${holes[page + 1]} ")
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, null)
+                    }
+                } else {
+                    Button(onClick = { confirmFinish = true }, modifier = Modifier.height(56.dp)) { Text("Finish round") }
+                }
+            }
+        },
+    ) { padding ->
+        HorizontalPager(pager, Modifier.fillMaxSize().padding(padding)) { page ->
+            val hole = holes[page]
+            HolePage(d, hole, vm, holeExtras)
+        }
+    }
+
+    if (showCard) {
+        ModalBottomSheet(onDismissRequest = { showCard = false }) {
+            Column(Modifier.padding(16.dp)) {
+                Text("Scorecard", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(8.dp))
+                ScorecardGrid(
+                    holes = holes,
+                    pars = holes.associateWith { d.round.par(it) },
+                    rows = d.sortedPlayers.map { ScorecardRow(it.player.playerName, d.results(it)) },
+                    currentHole = holes.getOrNull(pager.currentPage),
+                    onHoleClick = { h ->
+                        showCard = false
+                        scope.launch { pager.scrollToPage(holes.indexOf(h)) }
+                    },
+                )
+                Spacer(Modifier.height(24.dp))
+            }
+        }
+    }
+
+    if (confirmFinish) {
+        val missing = holes.count { h -> me?.score(h)?.strokes == null }
+        AlertDialog(
+            onDismissRequest = { confirmFinish = false },
+            title = { Text("Finish round?") },
+            text = {
+                Text(
+                    if (missing == 0) "Your round will be saved to your history."
+                    else "$missing ${if (missing == 1) "hole has" else "holes have"} no score. Finish anyway?",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { confirmFinish = false; vm.finish { onFinished(roundId) } }) { Text("Finish") }
+            },
+            dismissButton = { TextButton(onClick = { confirmFinish = false }) { Text("Keep playing") } },
+        )
+    }
+
+    if (confirmDiscard) {
+        AlertDialog(
+            onDismissRequest = { confirmDiscard = false },
+            title = { Text("Discard this round?") },
+            text = { Text("All scores for this round are deleted. This can't be undone.") },
+            confirmButton = {
+                TextButton(onClick = { confirmDiscard = false; vm.discard(onExit) }) { Text("Discard") }
+            },
+            dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text("Cancel") } },
+        )
+    }
+
+    // A finished round opened here (e.g. from a stale back stack) goes straight to its summary.
+    LaunchedEffect(d.round.status) {
+        if (d.round.status == RoundStatus.FINISHED) onFinished(roundId)
+    }
+}
+
+@Composable
+private fun HolePage(d: RoundDetails, hole: Int, vm: PlayRoundViewModel, holeExtras: HoleExtras) {
+    val par = d.round.par(hole)
+    val me = d.me
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text("Hole $hole", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.weight(1f))
+            val yards = me?.player?.yardages?.getOrNull(hole - 1)?.takeIf { it > 0 }
+            Text(
+                listOfNotNull("Par $par", "SI ${d.round.strokeIndex(hole)}", yards?.let { "$it yds" }).joinToString(" · "),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        holeExtras(d, hole)
+        d.sortedPlayers.forEach { p ->
+            if (p == me) MyScoreCard(p, hole, par, vm) else OtherPlayerRow(p, hole, par, vm)
+        }
+    }
+}
+
+@Composable
+private fun MyScoreCard(p: RoundPlayerDetails, hole: Int, par: Int, vm: PlayRoundViewModel) {
+    val s = p.score(hole)
+    val rp = p.player.id
+    Card {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Stepper(
+                label = if (p.player.isMe) "Score" else p.player.playerName,
+                value = s?.strokes?.toString() ?: "–",
+                caption = s?.strokes?.let { Scoring.scoreName(it, par) },
+                big = true,
+                onMinus = { vm.stepStrokes(rp, hole, par, -1) },
+                onPlus = { vm.stepStrokes(rp, hole, par, +1) },
+                onValueClick = { if (s?.strokes == null) vm.stepStrokes(rp, hole, par, +1) },
+            )
+            HorizontalDivider()
+            Stepper(
+                label = "Putts",
+                value = s?.putts?.toString() ?: "–",
+                onMinus = { vm.stepPutts(rp, hole, -1) },
+                onPlus = { vm.stepPutts(rp, hole, +1) },
+            )
+            if (par > 3) {
+                Text("Tee shot", style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        FairwayResult.LEFT to "← Left", FairwayResult.HIT to "Fairway",
+                        FairwayResult.RIGHT to "Right →", FairwayResult.SHORT to "Short",
+                    ).forEach { (f, label) ->
+                        FilterChip(
+                            selected = s?.fairway == f,
+                            onClick = { vm.setFairway(rp, hole, if (s?.fairway == f) null else f) },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+            }
+            Stepper("Penalties", "${s?.penalties ?: 0}", { vm.stepPenalties(rp, hole, -1) }, { vm.stepPenalties(rp, hole, +1) })
+            Stepper("Sand shots", "${s?.sandShots ?: 0}", { vm.stepSand(rp, hole, -1) }, { vm.stepSand(rp, hole, +1) })
+            val gir = s?.strokes?.let { st -> s.putts?.let { pu -> st - pu <= par - 2 } }
+            if (gir != null) {
+                Text(
+                    if (gir) "Green in regulation ✓" else "Green missed",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (gir) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** Compact score entry for playing partners. */
+@Composable
+private fun OtherPlayerRow(p: RoundPlayerDetails, hole: Int, par: Int, vm: PlayRoundViewModel) {
+    val s = p.score(hole)
+    Card {
+        Stepper(
+            label = p.player.playerName,
+            value = s?.strokes?.toString() ?: "–",
+            caption = s?.strokes?.let { Scoring.scoreName(it, par) },
+            onMinus = { vm.stepStrokes(p.player.id, hole, par, -1) },
+            onPlus = { vm.stepStrokes(p.player.id, hole, par, +1) },
+            modifier = Modifier.padding(12.dp),
+        )
+    }
+}

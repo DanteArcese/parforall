@@ -3,6 +3,12 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.4 — Scorecard (#4)
+- Start a round from Home or a course: pick tees and 18 holes, front 9 or back 9.
+- One page per hole with big +/− buttons (first tap fills in par), putts, tee shot result, penalties and sand shots; green in regulation is worked out for you.
+- Running score vs par, scorecard sheet, finish or discard the round. Scores are saved on every tap and the round can be resumed from Home.
+- Round summary with scorecard, putts, fairways, greens and penalties.
+
 ## 0.3 — Course library (#3)
 - Courses tab: search your courses, add one by hand, edit or delete it.
 - Per hole par and stroke index; tees with color, course rating, slope, optional 9-hole ratings and hole lengths.

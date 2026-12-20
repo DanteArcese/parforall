@@ -1,0 +1,127 @@
+package app.parforall.feature.round
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parforall.data.db.HolesPlayed
+import app.parforall.feature.courses.ColorDot
+import app.parforall.ui.appViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RoundSetupScreen(
+    courseId: Long,
+    onStarted: (Long) -> Unit,
+    onBack: () -> Unit,
+    onAddCourse: () -> Unit,
+) {
+    val vm = appViewModel("setup-$courseId") { RoundSetupViewModel(courseId, it) }
+    val setup by vm.setup.collectAsStateWithLifecycle()
+    val courses by vm.courses.collectAsStateWithLifecycle()
+    val course by vm.course.collectAsStateWithLifecycle()
+    LaunchedEffect(setup.startedRoundId) { setup.startedRoundId?.let(onStarted) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("New round") },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val d = course
+            if (d == null) {
+                Text("Choose a course", style = MaterialTheme.typography.titleMedium)
+                if (courses.isEmpty()) {
+                    Text("You haven't added any courses yet.")
+                }
+                courses.forEach { c ->
+                    ListItem(
+                        modifier = Modifier.clickable { vm.selectCourse(c.id) },
+                        headlineContent = { Text(c.name) },
+                        supportingContent = { Text(listOf(c.location, "${c.holeCount} holes").filter { it.isNotBlank() }.joinToString(" · ")) },
+                    )
+                    HorizontalDivider()
+                }
+                OutlinedButton(onClick = onAddCourse) { Text("Add a course") }
+                return@Column
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(d.course.name, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                if (courseId == 0L) OutlinedButton(onClick = { vm.selectCourse(0) }) { Text("Change") }
+            }
+
+            if (d.sortedTees.isNotEmpty()) {
+                Text("Tees", style = MaterialTheme.typography.titleMedium)
+                val selectedTee = setup.teeId ?: d.sortedTees.first().id
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    d.sortedTees.forEach { t ->
+                        FilterChip(
+                            selected = t.id == selectedTee,
+                            onClick = { vm.selectTee(t.id) },
+                            leadingIcon = { ColorDot(t.color, selected = false, size = 16) },
+                            label = { Text(t.name) },
+                        )
+                    }
+                }
+            }
+
+            if (d.course.holeCount == 18) {
+                Text("Holes", style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(HolesPlayed.ALL to "18 holes", HolesPlayed.FRONT_NINE to "Front 9", HolesPlayed.BACK_NINE to "Back 9")
+                        .forEach { (h, label) ->
+                            FilterChip(selected = setup.holes == h, onClick = { vm.selectHoles(h) }, label = { Text(label) })
+                        }
+                }
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Counts for handicap", style = MaterialTheme.typography.titleMedium)
+                    Text("Turn off for practice or casual rounds", style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(checked = setup.countsForHandicap, onCheckedChange = vm::setCounts)
+            }
+
+            Button(onClick = vm::start, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+                Text("Start round", style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+}

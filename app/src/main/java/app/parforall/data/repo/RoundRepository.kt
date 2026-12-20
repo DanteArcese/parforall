@@ -37,6 +37,7 @@ class RoundRepository(private val db: ParForAllDatabase) {
     }
 
     suspend fun setScore(score: HoleScoreEntity) = dao.upsertScore(score)
+    suspend fun score(roundPlayerId: Long, hole: Int): HoleScoreEntity? = dao.score(roundPlayerId, hole)
 
     suspend fun finish(roundId: Long, now: Long = System.currentTimeMillis()) {
         val round = dao.round(roundId) ?: return
