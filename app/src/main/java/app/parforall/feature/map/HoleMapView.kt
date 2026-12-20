@@ -86,14 +86,16 @@ fun HoleMapView(
         me?.let { dynamic += dot(m, it, Color.rgb(33, 150, 243), Color.WHITE, 18) }
         m.overlays.addAll(dynamic)
 
-        if (!framed[0] && (tee != null || green != null)) {
+        if (!framed[0] && (tee != null || green != null || me != null)) {
             framed[0] = true
-            val pts = listOfNotNull(tee, green) + features.filter { it.type == FeatureType.HOLE_PATH }.flatMap { it.points }
+            val pts = listOfNotNull(tee, green).ifEmpty { listOfNotNull(me) } +
+                features.filter { it.type == FeatureType.HOLE_PATH }.flatMap { it.points }
             if (tee != null && green != null) m.mapOrientation = (-Geo.bearing(tee, green)).toFloat()
-            m.addOnFirstLayoutListener { _, _, _, _, _ ->
+            val frame = {
                 if (pts.size >= 2) m.zoomToBoundingBox(BoundingBox.fromGeoPoints(pts.map { it.geo() }).increaseByScale(1.3f), false, 48)
                 else pts.firstOrNull()?.let { m.controller.setZoom(17.5); m.controller.setCenter(it.geo()) }
             }
+            if (m.isLayoutOccurred) frame() else m.addOnFirstLayoutListener { _, _, _, _, _ -> frame() }
         }
         m.invalidate()
     })

@@ -11,6 +11,7 @@ import app.parforall.data.db.ParForAllDatabase
 import app.parforall.data.db.TeeSetEntity
 import app.parforall.domain.course.TeeColors
 import app.parforall.domain.geo.Geo
+import app.parforall.domain.geo.LatLng
 import app.parforall.domain.osm.ImportMerge
 import app.parforall.domain.osm.ImportedCourse
 import app.parforall.domain.osm.OsmFeatureKind
@@ -57,6 +58,27 @@ class CourseRepository(private val db: ParForAllDatabase) {
     }
 
     suspend fun updateHole(hole: HoleEntity) = dao.upsertHole(hole)
+
+    /**
+     * Saves a green center or tee position you placed yourself. It is marked as yours, so
+     * re-downloading the course keeps it. The course gets a location if it had none.
+     */
+    suspend fun setHolePosition(courseId: Long, number: Int, green: LatLng? = null, tee: LatLng? = null) = db.withTransaction {
+        val d = dao.details(courseId) ?: return@withTransaction
+        val hole = d.holes.firstOrNull { it.number == number } ?: HoleEntity(courseId = courseId, number = number)
+        dao.upsertHole(
+            hole.copy(
+                greenLat = green?.lat ?: hole.greenLat, greenLon = green?.lon ?: hole.greenLon,
+                greenEdited = hole.greenEdited || green != null,
+                teeLat = tee?.lat ?: hole.teeLat, teeLon = tee?.lon ?: hole.teeLon,
+                teeEdited = hole.teeEdited || tee != null,
+            ),
+        )
+        val where = green ?: tee
+        if (d.course.latitude == null && where != null) {
+            dao.updateCourse(d.course.copy(latitude = where.lat, longitude = where.lon, updatedAt = System.currentTimeMillis()))
+        }
+    }
 
     suspend fun delete(id: Long) = dao.deleteCourse(id)
 
