@@ -15,6 +15,9 @@ import app.parforall.feature.history.LastRoundCard
 import app.parforall.feature.history.RoundActions
 import app.parforall.feature.findcourse.FindCourseScreen
 import app.parforall.feature.home.HomeScreen
+import app.parforall.feature.handicap.HandicapCard
+import app.parforall.feature.handicap.HandicapScreen
+import app.parforall.feature.handicap.RoundHandicapPanel
 import app.parforall.feature.map.HoleMapScreen
 import app.parforall.domain.osm.CourseSearchResult
 import app.parforall.data.db.CourseSource
@@ -34,7 +37,10 @@ fun ParForAllNavHost(nav: NavHostController, modifier: Modifier = Modifier) {
             HomeScreen(
                 onStartRound = { nav.navigate(RoundSetupRoute()) },
                 onResume = { nav.navigate(PlayRoundRoute(it)) },
-                cards = { LastRoundCard(onOpen = { nav.navigate(RoundSummaryRoute(it)) }) },
+                cards = {
+                    HandicapCard(onOpen = { nav.navigate(HandicapRoute) })
+                    LastRoundCard(onOpen = { nav.navigate(RoundSummaryRoute(it)) })
+                },
             )
         }
         composable<RoundSetupRoute> { entry ->
@@ -61,6 +67,9 @@ fun ParForAllNavHost(nav: NavHostController, modifier: Modifier = Modifier) {
             val r = entry.toRoute<HoleMapRoute>()
             HoleMapScreen(roundId = r.roundId, hole = r.hole, onBack = { nav.popBackStack() })
         }
+        composable<HandicapRoute> {
+            HandicapScreen(onBack = { nav.popBackStack() }, onOpenRound = { nav.navigate(RoundSummaryRoute(it)) })
+        }
         composable<RoundSummaryRoute> { entry ->
             val id = entry.toRoute<RoundSummaryRoute>().roundId
             RoundSummaryScreen(
@@ -70,6 +79,7 @@ fun ParForAllNavHost(nav: NavHostController, modifier: Modifier = Modifier) {
                     RoundActions(d, onEdit = { nav.navigate(PlayRoundRoute(id, editing = true)) }, onDeleted = { nav.popBackStack() })
                 },
                 onHoleClick = { hole -> nav.navigate(PlayRoundRoute(id, editing = true, startHole = hole)) },
+                extraContent = { d -> RoundHandicapPanel(d) },
             )
         }
         composable<CoursesRoute> {

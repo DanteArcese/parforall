@@ -5,10 +5,13 @@ import app.parforall.data.db.HolesPlayed
 import app.parforall.data.db.RoundDetails
 import app.parforall.data.db.RoundEntity
 import app.parforall.data.db.RoundPlayerDetails
+import app.parforall.domain.handicap.SiHole
+import app.parforall.domain.handicap.Strokes
 import app.parforall.domain.scoring.Fairway
 import app.parforall.domain.scoring.HoleRange
 import app.parforall.domain.scoring.HoleResult
 import app.parforall.domain.scoring.Scoring
+import app.parforall.ui.components.ScorecardRow
 
 fun HolesPlayed.toRange(): HoleRange = when (this) {
     HolesPlayed.ALL -> HoleRange.ALL
@@ -48,3 +51,12 @@ fun RoundDetails.holesLabel(): String = when {
     round.holesPlayed == HolesPlayed.BACK_NINE -> "Back 9"
     else -> "18 holes"
 }
+
+/** Handicap strokes the player gets on each hole of the round (empty without a handicap). */
+fun RoundDetails.strokesReceived(player: RoundPlayerDetails): Map<Int, Int> {
+    val ph = player.player.playingHandicap ?: return emptyMap()
+    return Strokes.received(ph, round.holeNumbers.map { SiHole(it, round.strokeIndex(it)) })
+}
+
+fun RoundDetails.scorecardRow(player: RoundPlayerDetails): ScorecardRow =
+    ScorecardRow(player.player.playerName, results(player), strokesReceived(player))
