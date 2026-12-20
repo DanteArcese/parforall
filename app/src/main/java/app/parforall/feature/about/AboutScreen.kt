@@ -39,6 +39,7 @@ val LIBRARIES = listOf(
 const val SOURCE_URL = "https://github.com/${BuildConfig.GITHUB_REPO}"
 const val GPL_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 const val OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
+const val USGS_URL = "https://www.usgs.gov/programs/national-geospatial-program/national-map"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,6 +74,10 @@ fun AboutScreen(onBack: () -> Unit) {
                 "© OpenStreetMap contributors",
                 "Course data, search and map tiles come from OpenStreetMap, available under the Open Database License (ODbL).",
             ) { openLink(context, OSM_COPYRIGHT_URL) }
+            Link(
+                "Aerial photos: USGS The National Map",
+                "Satellite layer in the continental US: USDA NAIP imagery from the U.S. Geological Survey.",
+            ) { openLink(context, USGS_URL) }
 
             SectionHeader("Open-source libraries")
             LIBRARIES.forEach { lib ->

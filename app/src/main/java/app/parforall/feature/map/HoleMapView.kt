@@ -1,5 +1,6 @@
 package app.parforall.feature.map
 
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.DashPathEffect
 import android.graphics.Paint
@@ -13,13 +14,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import app.parforall.data.db.CourseFeatureEntity
 import app.parforall.data.db.FeatureType
+import app.parforall.data.settings.MapLayer
 import app.parforall.domain.geo.Geo
 import app.parforall.domain.geo.LatLng
+import app.parforall.domain.geo.MapFraming
 import org.osmdroid.events.MapEventsReceiver
-import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
+import org.osmdroid.views.Projection
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Overlay
@@ -40,7 +43,7 @@ fun HoleMapView(
     green: LatLng?,
     me: LatLng?,
     target: LatLng?,
-    tiles: Boolean,
+    layer: MapLayer,
     onTap: (LatLng) -> Unit,
     onLongPress: ((LatLng) -> Unit)?,
     modifier: Modifier = Modifier,
@@ -50,8 +53,8 @@ fun HoleMapView(
     val longPress = rememberUpdatedState(onLongPress)
     val map = remember {
         MapView(context).apply {
-            setTileSource(MapSetup.osmTiles)
             setMultiTouchControls(true)
+            setUseDataConnection(MapSetup.downloadTiles)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             isTilesScaledToDpi = true
             minZoomLevel = 12.0
@@ -59,6 +62,8 @@ fun HoleMapView(
         }
     }
     val dynamic = remember { mutableListOf<Overlay>() }
+    val shapes = remember { mutableListOf<Overlay>() }
+    val drawn = remember { arrayOfNulls<Any>(2) } // layer and features the shapes were drawn for
     val framed = remember { booleanArrayOf(false) }
 
     DisposableEffect(map) {
@@ -67,13 +72,20 @@ fun HoleMapView(
     }
 
     AndroidView(factory = { map }, modifier = modifier, update = { m ->
-        m.setUseDataConnection(tiles)
         if (m.overlays.none { it is MapEventsOverlay }) {
             m.overlays.add(MapEventsOverlay(object : MapEventsReceiver {
                 override fun singleTapConfirmedHelper(p: GeoPoint): Boolean { tap.value(p.latLng()); return true }
                 override fun longPressHelper(p: GeoPoint): Boolean = longPress.value?.let { it(p.latLng()); true } ?: false
             }))
-            features.sortedBy { it.type.drawOrder() }.forEach { f -> m.overlays.add(shape(f)) }
+        }
+        if (drawn[0] != layer || drawn[1] !== features) {
+            if (drawn[0] != layer) applyLayer(m, layer)
+            drawn[0] = layer
+            drawn[1] = features
+            m.overlays.removeAll(shapes)
+            shapes.clear()
+            features.sortedBy { it.type.drawOrder() }.forEach { f -> shape(f, layer)?.let { shapes += it } }
+            m.overlays.addAll(m.overlays.indexOfFirst { it is MapEventsOverlay } + 1, shapes)
         }
         m.overlays.removeAll(dynamic)
         dynamic.clear()
@@ -90,10 +102,17 @@ fun HoleMapView(
             framed[0] = true
             val pts = listOfNotNull(tee, green).ifEmpty { listOfNotNull(me) } +
                 features.filter { it.type == FeatureType.HOLE_PATH }.flatMap { it.points }
-            if (tee != null && green != null) m.mapOrientation = (-Geo.bearing(tee, green)).toFloat()
+            val bearing = if (tee != null && green != null) Geo.bearing(tee, green) else 0.0
+            m.mapOrientation = (-bearing).toFloat()
             val frame = {
-                if (pts.size >= 2) m.zoomToBoundingBox(BoundingBox.fromGeoPoints(pts.map { it.geo() }).increaseByScale(1.3f), false, 48)
-                else pts.firstOrNull()?.let { m.controller.setZoom(17.5); m.controller.setCenter(it.geo()) }
+                val scale = m.tilesScaleFactor * if (m.isTilesScaledToDpi) m.context.resources.displayMetrics.density else 1f
+                MapFraming.fit(
+                    pts, bearing, m.width, m.height, scale.toDouble(),
+                    paddingPx = (32 * m.context.resources.displayMetrics.density).toInt(), maxZoom = 19.0,
+                )?.let { f ->
+                    m.controller.setZoom(if (pts.size >= 2) f.zoom else 17.5)
+                    m.controller.setCenter(f.center.geo())
+                }
             }
             if (m.isLayoutOccurred) frame() else m.addOnFirstLayoutListener { _, _, _, _, _ -> frame() }
         }
@@ -112,25 +131,39 @@ private fun FeatureType.drawOrder() = when (this) {
     FeatureType.OTHER -> 7
 }
 
-private fun shape(f: CourseFeatureEntity): Overlay {
-    val pts = f.points.map { it.geo() }
+/** Switches the background: painted rough for the course view, else the layer's tiles. */
+private fun applyLayer(m: MapView, layer: MapLayer) {
+    when (layer) {
+        MapLayer.COURSE -> m.overlayManager.tilesOverlay.isEnabled = false
+        MapLayer.STREET, MapLayer.SATELLITE -> {
+            m.setTileSource(if (layer == MapLayer.STREET) MapSetup.osmTiles else MapSetup.usgsImagery)
+            m.overlayManager.tilesOverlay.isEnabled = true
+        }
+    }
+    m.overlayManager.tilesOverlay.loadingBackgroundColor = MapStyle.LOADING
+    m.overlayManager.tilesOverlay.loadingLineColor = MapStyle.LOADING
+    m.overlays.removeAll { it is Background }
+    if (layer == MapLayer.COURSE) m.overlays.add(0, Background(MapStyle.ROUGH))
+}
+
+/** Fills the map with one color: the rough in the course view. */
+private class Background(private val color: Int) : Overlay() {
+    override fun draw(c: Canvas, projection: Projection) {
+        c.drawColor(color)
+    }
+}
+
+private fun shape(f: CourseFeatureEntity, layer: MapLayer): Overlay? {
     if (f.type == FeatureType.HOLE_PATH || !f.closed) {
-        return line(f.points, Color.argb(140, 255, 255, 255), 3f, dashed = true)
+        return line(f.points, Color.argb(160, 255, 255, 255), 3f, dashed = true)
     }
-    val fill = when (f.type) {
-        FeatureType.GREEN -> Color.rgb(102, 187, 106)
-        FeatureType.FAIRWAY -> Color.argb(170, 129, 199, 132)
-        FeatureType.TEE -> Color.rgb(67, 160, 71)
-        FeatureType.BUNKER -> Color.rgb(232, 217, 168)
-        FeatureType.WATER, FeatureType.LATERAL_WATER -> Color.rgb(100, 181, 246)
-        FeatureType.ROUGH -> Color.argb(90, 56, 142, 60)
-        else -> Color.argb(80, 200, 200, 200)
-    }
+    val style = MapStyle.shape(f.type, layer) ?: return null
     return Polygon().apply {
-        points = pts
-        fillPaint.color = fill
-        outlinePaint.color = if (f.type == FeatureType.LATERAL_WATER) Color.RED else Color.argb(160, 0, 0, 0)
-        outlinePaint.strokeWidth = 2f
+        points = f.points.map { it.geo() }
+        fillPaint.color = style.fill
+        outlinePaint.color = style.stroke
+        outlinePaint.strokeWidth = style.strokeWidth
+        if (style.strokeWidth == 0f) outlinePaint.color = Color.TRANSPARENT
         setOnClickListener { _, _, _ -> false }
     }
 }

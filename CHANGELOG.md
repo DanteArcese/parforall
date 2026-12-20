@@ -3,6 +3,14 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.20 — Map layers (#40)
+- Layer button on the hole map with three choices:
+  - **Course:** a clean painted view of fairways, greens, bunkers and water on the rough, with no roads or labels.
+  - **Street map:** OpenStreetMap.
+  - **Satellite:** USGS aerial photos, available in the continental US.
+- US courses open in Satellite and other courses in Course; your choice is remembered.
+- The map now frames the whole hole from tee to green more reliably.
+
 ## 0.19 — On-course polish (#19)
 - First-run welcome: your name, yards or meters, and an optional handicap index. Skippable; people already using the app don't see it.
 - Keep screen on during a round (Settings, on by default). It applies only on the round and hole map screens.

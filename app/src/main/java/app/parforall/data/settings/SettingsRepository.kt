@@ -15,6 +15,9 @@ import kotlinx.coroutines.flow.map
 
 enum class DistanceUnit { YARDS, METERS }
 
+/** Background of the hole map. Null in settings means: pick for the course (satellite in the US). */
+enum class MapLayer { COURSE, STREET, SATELLITE }
+
 data class UserSettings(
     val units: DistanceUnit = DistanceUnit.YARDS,
     val theme: ThemeMode = ThemeMode.SYSTEM,
@@ -24,6 +27,7 @@ data class UserSettings(
     val autoAdvanceHoles: Boolean = false,
     val onboardingDone: Boolean = false,
     val highContrast: Boolean = false,
+    val mapLayer: MapLayer? = null,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -38,6 +42,7 @@ class SettingsRepository(private val context: Context) {
         val autoAdvance = booleanPreferencesKey("auto_advance")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
         val highContrast = booleanPreferencesKey("high_contrast")
+        val mapLayer = stringPreferencesKey("map_layer")
     }
 
     val settings: Flow<UserSettings> = context.dataStore.data.map { p ->
@@ -51,6 +56,7 @@ class SettingsRepository(private val context: Context) {
             autoAdvanceHoles = p[Keys.autoAdvance] ?: d.autoAdvanceHoles,
             onboardingDone = p[Keys.onboardingDone] ?: d.onboardingDone,
             highContrast = p[Keys.highContrast] ?: d.highContrast,
+            mapLayer = p[Keys.mapLayer]?.let { runCatching { MapLayer.valueOf(it) }.getOrNull() },
         )
     }
 
@@ -64,6 +70,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setAutoAdvance(value: Boolean) = context.dataStore.edit { it[Keys.autoAdvance] = value }
     suspend fun setOnboardingDone(value: Boolean) = context.dataStore.edit { it[Keys.onboardingDone] = value }
     suspend fun setHighContrast(value: Boolean) = context.dataStore.edit { it[Keys.highContrast] = value }
+    suspend fun setMapLayer(value: MapLayer) = context.dataStore.edit { it[Keys.mapLayer] = value.name }
 
     /** Back to defaults (used by tests; the settings file is shared per process). */
     suspend fun clear() = context.dataStore.edit { it.clear() }

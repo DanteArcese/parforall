@@ -13,8 +13,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.LayersClear
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parforall.data.db.FeatureType
 import app.parforall.data.location.Fix
 import app.parforall.data.settings.DistanceUnit
+import app.parforall.data.settings.MapLayer
 import app.parforall.data.settings.UserSettings
 import app.parforall.domain.geo.Geo
 import app.parforall.domain.geo.Hazard
@@ -52,6 +56,7 @@ import app.parforall.ui.components.KeepScreenOn
 import app.parforall.ui.appViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,7 +72,10 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
     val fix by fixFlow.collectAsStateWithLifecycle(null)
     var target by remember { mutableStateOf<LatLng?>(null) }
     var pressed by remember { mutableStateOf<LatLng?>(null) }
-    var tiles by rememberSaveable { mutableStateOf(true) }
+    var layerMenu by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val here = geo?.greenCenter(hole) ?: geo?.tee(hole)
+    val layer = MapStyle.layerFor(settings.mapLayer, here)
 
     Scaffold(
         topBar = {
@@ -75,8 +83,20 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
                 title = { Text("Hole $hole") },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 actions = {
-                    IconButton(onClick = { tiles = !tiles }) {
-                        Icon(if (tiles) Icons.Filled.Layers else Icons.Filled.LayersClear, if (tiles) "Hide map tiles" else "Show map tiles")
+                    IconButton(onClick = { layerMenu = true }) { Icon(Icons.Filled.Layers, "Map layer") }
+                    DropdownMenu(expanded = layerMenu, onDismissRequest = { layerMenu = false }) {
+                        MapLayer.entries.forEach { l ->
+                            val available = l != MapLayer.SATELLITE || MapStyle.satelliteAvailable(here)
+                            DropdownMenuItem(
+                                text = { Text(MapStyle.label(l) + if (available) "" else " (US only)") },
+                                leadingIcon = { RadioButton(selected = l == layer, onClick = null) },
+                                enabled = available,
+                                onClick = {
+                                    layerMenu = false
+                                    scope.launch { container.settings.setMapLayer(l) }
+                                },
+                            )
+                        }
                     }
                 },
             )
@@ -91,16 +111,18 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 HoleMapView(
                     features = g.features,
-                    tee = tee, green = green, me = me, target = target, tiles = tiles,
+                    tee = tee, green = green, me = me, target = target, layer = layer,
                     onTap = { target = it; pressed = null },
                     onLongPress = { pressed = it },
                     modifier = Modifier.fillMaxSize(),
                 )
-                Text(
-                    MapSetup.ATTRIBUTION,
+                Surface(
                     Modifier.align(Alignment.BottomStart).padding(4.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                )
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
+                    shape = MaterialTheme.shapes.extraSmall,
+                ) {
+                    Text(MapStyle.attribution(layer), Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.labelSmall)
+                }
             }
             Surface(tonalElevation = 3.dp) {
                 Column(
