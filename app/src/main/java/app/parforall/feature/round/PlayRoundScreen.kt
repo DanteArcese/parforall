@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -82,6 +83,7 @@ fun PlayRoundScreen(
     holeExtras: HoleExtras = { _, _ -> },
     editing: Boolean = false,
     startHole: Int? = null,
+    onOpenMap: ((Int) -> Unit)? = null,
 ) {
     val vm = appViewModel("play-$roundId") { PlayRoundViewModel(roundId, it) }
     val details by vm.details.collectAsStateWithLifecycle()
@@ -184,6 +186,14 @@ fun PlayRoundScreen(
                         status = status, yards = yards, hole = hole, suggestion = suggestion,
                         onEnableGps = requestGps,
                         onGoToHole = { n -> scope.launch { pager.animateScrollToPage(holes.indexOf(n)) } },
+                        extra = {
+                            if (onOpenMap != null) {
+                                OutlinedButton(onClick = { onOpenMap(hole) }, modifier = Modifier.fillMaxWidth()) {
+                                    Icon(Icons.Filled.Map, null)
+                                    Text("Hole map", Modifier.padding(start = 8.dp))
+                                }
+                            }
+                        },
                     )
                 }
                 holeExtras(d, hole)
