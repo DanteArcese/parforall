@@ -89,6 +89,8 @@ fun PlayRoundScreen(
     editing: Boolean = false,
     startHole: Int? = null,
     onOpenMap: ((Int) -> Unit)? = null,
+    returnHole: Int? = null,
+    onReturnHoleShown: () -> Unit = {},
 ) {
     val vm = appViewModel("play-$roundId") { PlayRoundViewModel(roundId, it) }
     val details by vm.details.collectAsStateWithLifecycle()
@@ -100,6 +102,12 @@ fun PlayRoundScreen(
     var menu by remember { mutableStateOf(false) }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     var confirmFinish by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(returnHole) {
+        val page = returnHole?.let { holes.indexOf(it) } ?: -1
+        if (page >= 0) pager.scrollToPage(page)
+        if (returnHole != null) onReturnHoleShown()
+    }
 
     LaunchedEffect(pager) {
         snapshotFlow { pager.currentPage }.collect { if (!editing) vm.setCurrentHole(holes[it]) }

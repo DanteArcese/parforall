@@ -33,6 +33,10 @@ import app.parforall.feature.round.PlayRoundScreen
 import app.parforall.feature.round.RoundSetupScreen
 import app.parforall.feature.round.RoundSummaryScreen
 import app.parforall.feature.settings.SettingsScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+/** Saved-state key: the hole the hole map was left on. */
+private const val MAP_HOLE = "mapHole"
 
 @Composable
 fun ParForAllNavHost(nav: NavHostController, modifier: Modifier = Modifier) {
@@ -65,11 +69,17 @@ fun ParForAllNavHost(nav: NavHostController, modifier: Modifier = Modifier) {
                 editing = route.editing,
                 startHole = route.startHole.takeIf { it > 0 },
                 onOpenMap = { hole -> nav.navigate(HoleMapRoute(id, hole)) },
+                // The hole the map was left on, so scoring follows holes changed on the map.
+                returnHole = entry.savedStateHandle.getStateFlow(MAP_HOLE, 0).collectAsStateWithLifecycle().value.takeIf { it > 0 },
+                onReturnHoleShown = { entry.savedStateHandle[MAP_HOLE] = 0 },
             )
         }
         composable<HoleMapRoute> { entry ->
             val r = entry.toRoute<HoleMapRoute>()
-            HoleMapScreen(roundId = r.roundId, hole = r.hole, onBack = { nav.popBackStack() })
+            HoleMapScreen(roundId = r.roundId, startHole = r.hole, onBack = { hole ->
+                nav.previousBackStackEntry?.savedStateHandle?.set(MAP_HOLE, hole)
+                nav.popBackStack()
+            })
         }
         composable<HandicapRoute> {
             HandicapScreen(onBack = { nav.popBackStack() }, onOpenRound = { nav.navigate(RoundSummaryRoute(it)) })

@@ -1,5 +1,6 @@
 package app.parforall.feature.map
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -29,6 +32,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,6 +62,7 @@ import app.parforall.feature.coursefix.PositionKind
 import app.parforall.feature.coursefix.SetPositionDialog
 import androidx.compose.material3.OutlinedButton
 import app.parforall.feature.round.PlayRoundViewModel
+import app.parforall.feature.round.holeNumbers
 import app.parforall.ui.LocalAppContainer
 import app.parforall.ui.components.KeepScreenOn
 import app.parforall.ui.appViewModel
@@ -66,18 +72,22 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
+fun HoleMapScreen(roundId: Long, startHole: Int, onBack: (hole: Int) -> Unit) {
     val vm = appViewModel("map-$roundId") { PlayRoundViewModel(roundId, it) }
     val geo by vm.geo.collectAsStateWithLifecycle()
     val details by vm.details.collectAsStateWithLifecycle()
+    var hole by rememberSaveable { mutableIntStateOf(startHole) }
+    val holes = details?.round?.holeNumbers ?: listOf(hole)
+    val at = holes.indexOf(hole)
+    BackHandler { onBack(hole) }
     val container = LocalAppContainer.current
     val settings by container.settings.settings.collectAsStateWithLifecycle(UserSettings())
     val yards = settings.units == DistanceUnit.YARDS
     KeepScreenOn(settings.keepScreenOn)
     val fixFlow: Flow<Fix?> = remember { if (container.location.hasPermission()) container.location.updates() else flowOf(null) }
     val fix by fixFlow.collectAsStateWithLifecycle(null)
-    var target by remember { mutableStateOf<LatLng?>(null) }
-    var pressed by remember { mutableStateOf<LatLng?>(null) }
+    var target by remember(hole) { mutableStateOf<LatLng?>(null) }
+    var pressed by remember(hole) { mutableStateOf<LatLng?>(null) }
     var layerMenu by remember { mutableStateOf(false) }
     var greenView by rememberSaveable(hole) { mutableStateOf(false) }
     val clubs by remember { container.shots.observeClubDistances() }.collectAsStateWithLifecycle(emptyList())
@@ -90,8 +100,19 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Hole $hole") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { hole = holes[at - 1] }, enabled = at > 0) {
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous hole")
+                        }
+                        val par = geo?.holes?.get(hole)?.par
+                        Text(if (par != null) "Hole $hole · Par $par" else "Hole $hole")
+                        IconButton(onClick = { hole = holes[at + 1] }, enabled = at in 0 until holes.lastIndex) {
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next hole")
+                        }
+                    }
+                },
+                navigationIcon = { IconButton(onClick = { onBack(hole) }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 actions = {
                     IconButton(onClick = { layerMenu = true }) { Icon(Icons.Filled.Layers, "Map layer") }
                     DropdownMenu(expanded = layerMenu, onDismissRequest = { layerMenu = false }) {
@@ -195,7 +216,7 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
         } else emptyList()
         Column(Modifier.fillMaxSize().padding(padding)) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                HoleMapView(
+                key(hole) { HoleMapView( // a fresh map per hole, framed on that hole
                     features = g.features,
                     tee = tee, green = green, me = me, target = target, layer = layer, palette = palette,
                     onTap = { target = it; pressed = null },
@@ -206,7 +227,8 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
                     onTargetMoved = { target = it },
                     focus = if (closeUp) Rangefinder.greenArea(green!!, outline) else null,
                     greenMarks = listOfNotNull(greenPoints?.front, greenPoints?.back),
-                )
+                    holePath = g.featuresFor(hole).filter { it.type == FeatureType.HOLE_PATH }.flatMap { it.points },
+                ) }
                 if (green != null) {
                     FilledTonalButton(
                         onClick = { greenView = !greenView },

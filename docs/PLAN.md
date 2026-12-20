@@ -39,6 +39,7 @@ Milestones are in priority order; each item is a GitHub issue.
 - [x] #41 Draggable target, distance rings and hazard carry labels
 - [x] #42 Green close-up with front, center and back
 - [x] #45 Drawn styles that follow light/dark mode (yardage book, bold flat, night, sunlight)
+- [x] #49 Map frames the selected hole; arrows step between holes
 - [ ] #43 Trace missing fairways, bunkers, water and greens
 
 ## Later (needs owner approval: new network destination or SDK)
