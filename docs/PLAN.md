@@ -10,7 +10,7 @@ Milestones are in priority order; each item is a GitHub issue.
 ## M2 Keep score (MVP)
 - [x] #3 Course library: add and edit courses by hand
 - [x] #4 Scorecard: play a round and keep score
-- [ ] #5 Round history and round summary
+- [x] #5 Round history and round summary
 
 ## M3 GPS on the course
 - [ ] #6 Find and download courses from OpenStreetMap

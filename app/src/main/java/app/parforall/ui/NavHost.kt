@@ -9,6 +9,10 @@ import androidx.navigation.toRoute
 import app.parforall.feature.courses.CourseDetailScreen
 import app.parforall.feature.courses.CourseEditScreen
 import app.parforall.feature.courses.CoursesScreen
+import app.parforall.data.db.RoundStatus
+import app.parforall.feature.history.HistoryScreen
+import app.parforall.feature.history.LastRoundCard
+import app.parforall.feature.history.RoundActions
 import app.parforall.feature.home.HomeScreen
 import app.parforall.feature.round.PlayRoundScreen
 import app.parforall.feature.round.RoundSetupScreen
@@ -23,6 +27,7 @@ fun ParForAllNavHost(nav: NavHostController, modifier: Modifier = Modifier) {
             HomeScreen(
                 onStartRound = { nav.navigate(RoundSetupRoute()) },
                 onResume = { nav.navigate(PlayRoundRoute(it)) },
+                cards = { LastRoundCard(onOpen = { nav.navigate(RoundSummaryRoute(it)) }) },
             )
         }
         composable<RoundSetupRoute> { entry ->
@@ -34,15 +39,26 @@ fun ParForAllNavHost(nav: NavHostController, modifier: Modifier = Modifier) {
             )
         }
         composable<PlayRoundRoute> { entry ->
-            val id = entry.toRoute<PlayRoundRoute>().roundId
+            val route = entry.toRoute<PlayRoundRoute>()
+            val id = route.roundId
             PlayRoundScreen(
                 roundId = id,
                 onFinished = { nav.navigate(RoundSummaryRoute(id)) { popUpTo<HomeRoute>() } },
-                onExit = { nav.popBackStack<HomeRoute>(inclusive = false) },
+                onExit = { if (route.editing) nav.popBackStack() else nav.popBackStack<HomeRoute>(inclusive = false) },
+                editing = route.editing,
+                startHole = route.startHole.takeIf { it > 0 },
             )
         }
         composable<RoundSummaryRoute> { entry ->
-            RoundSummaryScreen(roundId = entry.toRoute<RoundSummaryRoute>().roundId, onBack = { nav.popBackStack() })
+            val id = entry.toRoute<RoundSummaryRoute>().roundId
+            RoundSummaryScreen(
+                roundId = id,
+                onBack = { nav.popBackStack() },
+                actions = { d ->
+                    RoundActions(d, onEdit = { nav.navigate(PlayRoundRoute(id, editing = true)) }, onDeleted = { nav.popBackStack() })
+                },
+                onHoleClick = { hole -> nav.navigate(PlayRoundRoute(id, editing = true, startHole = hole)) },
+            )
         }
         composable<CoursesRoute> {
             CoursesScreen(
@@ -70,7 +86,12 @@ fun ParForAllNavHost(nav: NavHostController, modifier: Modifier = Modifier) {
                 onBack = { nav.popBackStack() },
             )
         }
-        composable<HistoryRoute> { ComingSoon("History") }
+        composable<HistoryRoute> {
+            HistoryScreen(onOpen = { d ->
+                if (d.round.status == RoundStatus.IN_PROGRESS) nav.navigate(PlayRoundRoute(d.round.id))
+                else nav.navigate(RoundSummaryRoute(d.round.id))
+            })
+        }
         composable<StatsRoute> { ComingSoon("Stats") }
         composable<SettingsRoute> { SettingsScreen() }
     }
