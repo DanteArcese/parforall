@@ -3,6 +3,11 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.6 — Courses from OpenStreetMap (#6)
+- Courses → "Find a course on OpenStreetMap": search by name or find courses near you.
+- Downloads holes, pars, stroke indexes, greens, tees, fairways, bunkers and water, and reports anything missing or estimated in plain words.
+- "Update from OpenStreetMap" on a downloaded course shows what will change and keeps your own green positions, tees and ratings.
+
 ## 0.5 — Round history (#5)
 - History tab lists every round, newest first, with date, holes and score.
 - Round summary: edit scores (tap a hole on the scorecard or the pencil) and delete a round.
