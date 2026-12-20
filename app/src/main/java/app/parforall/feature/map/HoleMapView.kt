@@ -32,7 +32,9 @@ private fun GeoPoint.latLng() = LatLng(latitude, longitude)
 /**
  * An osmdroid map of one hole, rotated so the green is at the top. Draws the course in
  * [palette] over the [layer]'s tiles (or none), with you, an optional draggable target, the
- * lines between them, distance rings and labels.
+ * lines between them, distance rings and labels. With [focus] the map closes in on those
+ * points (the green); without it, it frames the whole hole. [greenMarks] are the front and back
+ * of the green.
  */
 @Composable
 fun HoleMapView(
@@ -49,6 +51,8 @@ fun HoleMapView(
     rings: List<Ring> = emptyList(),
     labels: List<MapLabel> = emptyList(),
     onTargetMoved: ((LatLng) -> Unit)? = null,
+    focus: List<LatLng>? = null,
+    greenMarks: List<LatLng> = emptyList(),
 ) {
     val context = LocalContext.current
     val tap = rememberUpdatedState(onTap)
@@ -69,7 +73,7 @@ fun HoleMapView(
     val drawn = remember { arrayOfNulls<Any>(3) } // layer, palette and features drawn
     val targetMarker = remember { arrayOfNulls<Marker>(1) }
     val dragging = remember { booleanArrayOf(false) }
-    val framed = remember { booleanArrayOf(false) }
+    val framed = remember { arrayOfNulls<Any>(1) } // the focus last framed, or HOLE
 
     DisposableEffect(map) {
         map.onResume()
@@ -105,6 +109,7 @@ fun HoleMapView(
         if (from != null && target == null && green != null) dynamic += line(listOf(from, green), palette.toGreen, density)
         rings.forEach { r -> dynamic += labelMarker(m, MapLabel(r.labelAt, listOf(r.label), MapLabel.Kind.RING, anchorX = 0f), palette) }
         labels.forEach { l -> dynamic += labelMarker(m, l, palette) }
+        greenMarks.forEach { dynamic += dot(m, it, palette.pin.copy(size = palette.pin.size * 2 / 3)) }
         green?.let { dynamic += dot(m, it, palette.pin) }
         me?.let { dynamic += dot(m, it, palette.me) }
         m.overlays.addAll(dynamic)
@@ -128,17 +133,19 @@ fun HoleMapView(
             m.overlays.add(mk)
         }
 
-        if (!framed[0] && (tee != null || green != null || me != null)) {
-            framed[0] = true
-            val pts = listOfNotNull(tee, green).ifEmpty { listOfNotNull(me) } +
-                features.filter { it.type == FeatureType.HOLE_PATH }.flatMap { it.points }
+        val frameKey: Any = focus ?: HOLE
+        if (framed[0] != frameKey && (tee != null || green != null || me != null)) {
+            framed[0] = frameKey
+            val pts = focus ?: (listOfNotNull(tee, green).ifEmpty { listOfNotNull(me) } +
+                features.filter { it.type == FeatureType.HOLE_PATH }.flatMap { it.points })
             val bearing = if (tee != null && green != null) Geo.bearing(tee, green) else 0.0
             m.mapOrientation = (-bearing).toFloat()
             val frame = {
                 val scale = m.tilesScaleFactor * if (m.isTilesScaledToDpi) density else 1f
                 MapFraming.fit(
                     pts, bearing, m.width, m.height, scale.toDouble(),
-                    paddingPx = (52 * density).toInt(), maxZoom = 19.0, // room for hazard labels at the edges
+                    // Room for hazard labels at the edges; closer in for the green.
+                    paddingPx = (52 * density).toInt(), maxZoom = if (focus != null) 20.5 else 19.0,
                 )?.let { f ->
                     m.controller.setZoom(if (pts.size >= 2) f.zoom else 17.5)
                     m.controller.setCenter(f.center.geo())
@@ -149,6 +156,8 @@ fun HoleMapView(
         m.invalidate()
     })
 }
+
+private object HOLE
 
 /** Tiles for the street map and satellite; none for the drawn map, which paints its own ground. */
 private fun applyLayer(m: MapView, layer: MapLayer) {

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Icon
@@ -78,6 +79,7 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
     var target by remember { mutableStateOf<LatLng?>(null) }
     var pressed by remember { mutableStateOf<LatLng?>(null) }
     var layerMenu by remember { mutableStateOf(false) }
+    var greenView by rememberSaveable(hole) { mutableStateOf(false) }
     val clubs by remember { container.shots.observeClubDistances() }.collectAsStateWithLifecycle(emptyList())
     val scope = rememberCoroutineScope()
     val here = geo?.greenCenter(hole) ?: geo?.tee(hole)
@@ -173,7 +175,16 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
                 MapLabel(spot.at, listOf("carry ${n(h.carry)}", "reach ${n(h.reach)}"), MapLabel.Kind.HAZARD, anchorX = if (spot.rightSide) 0f else 1f)
             }
         }
-        val rings = if (from != null && green != null) {
+        val outline = g.greenOutline(hole)
+        val greenPoints = if (from != null && green != null) Rangefinder.greenPoints(from, green, outline) else null
+        val closeUp = greenView && green != null
+        val greenLabels = if (closeUp && greenPoints != null) buildList {
+            val gd = greenPoints.distances
+            greenPoints.front?.let { add(MapLabel(it, listOf("Front ${n(gd.front!!)}"), MapLabel.Kind.GREEN_DISTANCE, anchorX = -0.25f)) }
+            add(MapLabel(greenPoints.center, listOf("Center ${n(gd.center)}"), MapLabel.Kind.GREEN_DISTANCE, anchorX = -0.25f))
+            greenPoints.back?.let { add(MapLabel(it, listOf("Back ${n(gd.back!!)}"), MapLabel.Kind.GREEN_DISTANCE, anchorX = -0.25f)) }
+        } else emptyList()
+        val rings = if (closeUp) emptyList() else if (from != null && green != null) {
             val toGreen = Geo.distance(from, green)
             val round = { Rings.roundDistances(toGreen, yards) }
             when (settings.ringMode) {
@@ -191,9 +202,17 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
                     onLongPress = { pressed = it },
                     modifier = Modifier.fillMaxSize(),
                     rings = rings,
-                    labels = labels,
+                    labels = if (closeUp) distanceLabels + greenLabels else labels,
                     onTargetMoved = { target = it },
+                    focus = if (closeUp) Rangefinder.greenArea(green!!, outline) else null,
+                    greenMarks = listOfNotNull(greenPoints?.front, greenPoints?.back),
                 )
+                if (green != null) {
+                    FilledTonalButton(
+                        onClick = { greenView = !greenView },
+                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                    ) { Text(if (closeUp) "Whole hole" else "Green") }
+                }
                 Surface(
                     Modifier.align(Alignment.BottomStart).padding(4.dp),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
@@ -221,6 +240,12 @@ fun HoleMapScreen(roundId: Long, hole: Int, onBack: () -> Unit) {
                         green != null -> Text("$fromLabel → green center: ${d(Geo.distance(from, green))}. Tap the map to place a target; long-press the target to drag it.",
                             style = MaterialTheme.typography.titleMedium)
                         else -> Text("Tap the map to measure.")
+                    }
+                    greenPoints?.distances?.takeIf { it.front != null || it.back != null }?.let { gd ->
+                        Text(
+                            listOfNotNull(gd.front?.let { "front ${d(it)}" }, "center ${d(gd.center)}", gd.back?.let { "back ${d(it)}" })
+                                .joinToString(" · ", prefix = "Green: "),
+                        )
                     }
                     val courseId = details?.round?.courseId
                     val p = pressed

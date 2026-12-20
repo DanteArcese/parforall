@@ -100,4 +100,13 @@ class HoleMapTest {
         assertThat(runBlocking { c.settings.current().mapLayer }).isEqualTo(MapLayer.COURSE)
         compose.onNodeWithText("Course data © OpenStreetMap contributors").assertExists()
     }
+
+    @Test fun greenCloseUpTogglesAndShowsFrontCenterBack() {
+        val c = testContainer()
+        show(c, c.realisticHoleRound(UK_TEE))
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Green: front", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Green").performClick()
+        compose.onNodeWithText("Whole hole").assertExists().performClick()
+        compose.onNodeWithText("Green").assertExists()
+    }
 }
