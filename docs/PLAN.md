@@ -22,7 +22,7 @@ Milestones are in priority order; each item is a GitHub issue.
 - [x] #10 Handicap index (World Handicap System)
 - [x] #11 Stats dashboard and trends
 - [x] #12 Shot tracking and club distances (My Bag)
-- [ ] #13 Strokes gained analysis
+- [x] #13 Strokes gained analysis
 
 ## M5 Play with friends
 - [ ] #14 Multiple players in a round with net scoring

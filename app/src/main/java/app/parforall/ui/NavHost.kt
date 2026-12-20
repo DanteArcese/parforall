@@ -16,6 +16,7 @@ import app.parforall.feature.history.RoundActions
 import app.parforall.feature.findcourse.FindCourseScreen
 import app.parforall.feature.home.HomeScreen
 import app.parforall.feature.shots.MyBagScreen
+import app.parforall.feature.sg.RoundSgCard
 import app.parforall.feature.stats.StatsScreen
 import app.parforall.feature.handicap.HandicapCard
 import app.parforall.feature.handicap.HandicapScreen
@@ -80,7 +81,10 @@ fun ParForAllNavHost(nav: NavHostController, modifier: Modifier = Modifier) {
                     RoundActions(d, onEdit = { nav.navigate(PlayRoundRoute(id, editing = true)) }, onDeleted = { nav.popBackStack() })
                 },
                 onHoleClick = { hole -> nav.navigate(PlayRoundRoute(id, editing = true, startHole = hole)) },
-                extraContent = { d -> RoundHandicapPanel(d) },
+                extraContent = { d ->
+                    RoundHandicapPanel(d)
+                    RoundSgCard(d)
+                },
             )
         }
         composable<CoursesRoute> {

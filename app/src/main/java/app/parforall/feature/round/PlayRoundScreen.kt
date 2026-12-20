@@ -324,6 +324,15 @@ private fun MyScoreCard(p: RoundPlayerDetails, hole: Int, par: Int, vm: PlayRoun
                 onMinus = { vm.stepPutts(rp, hole, -1) },
                 onPlus = { vm.stepPutts(rp, hole, +1) },
             )
+            if ((s?.putts ?: 0) > 0) {
+                Stepper(
+                    label = "First putt",
+                    value = s?.firstPuttFeet?.let { "$it ft" } ?: "–",
+                    caption = if (s?.firstPuttFeet == null) "Optional, for putting stats" else null,
+                    onMinus = { vm.stepFirstPutt(rp, hole, -1) },
+                    onPlus = { vm.stepFirstPutt(rp, hole, +1) },
+                )
+            }
             if (par > 3) {
                 Text("Tee shot", style = MaterialTheme.typography.titleMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -40,11 +40,12 @@ import app.parforall.domain.stats.StatsFilter
 import app.parforall.domain.stats.StatsRound
 import app.parforall.feature.round.StatTile
 import app.parforall.feature.round.myResults
+import app.parforall.feature.sg.SgCard
+import app.parforall.feature.sg.sgByRound
 import app.parforall.ui.LocalAppContainer
 import app.parforall.ui.components.LineChart
 import app.parforall.ui.components.SectionHeader
 import app.parforall.ui.theme.ScoreColors
-import kotlinx.coroutines.flow.map
 import kotlin.math.roundToInt
 
 fun RoundDetails.toStatsRound(): StatsRound = StatsRound(round.id, round.startedAt, myResults())
@@ -61,13 +62,19 @@ private fun signed(v: Double?): String = when {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StatsScreen(onOpenBag: () -> Unit = {}) {
-    val rounds = LocalAppContainer.current.rounds
-    val all by remember { rounds.observeFinished().map { list -> list.map { it.toStatsRound() } } }
-        .collectAsStateWithLifecycle(null)
+    val c = LocalAppContainer.current
+    val details by remember { c.rounds.observeFinished() }.collectAsStateWithLifecycle(null)
+    val holes by remember { c.courses.observeAllHoles() }.collectAsStateWithLifecycle(emptyList())
     var last by rememberSaveable { mutableStateOf<Int?>(10) }
     var eighteenOnly by rememberSaveable { mutableStateOf(false) }
-    val list = all ?: return
-    val stats = remember(list, last, eighteenOnly) { CareerStats.of(StatsFilter(last, eighteenOnly).apply(list)) }
+    val rawList = details ?: return
+    val list = remember(rawList) { rawList.map { it.toStatsRound() } }
+    val chosen = remember(list, last, eighteenOnly) { StatsFilter(last, eighteenOnly).apply(list) }
+    val stats = remember(chosen) { CareerStats.of(chosen) }
+    val sg = remember(chosen, rawList, holes) {
+        val ids = chosen.map { it.id }.toSet()
+        sgByRound(rawList.filter { it.round.id in ids }, holes)
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -109,6 +116,15 @@ fun StatsScreen(onOpenBag: () -> Unit = {}) {
             }
         }
         DistributionCard(stats)
+
+        if (sg.isNotEmpty()) {
+            SectionHeader("Strokes gained")
+            SgCard(
+                sg.map { it.second }.reduce { a, b -> a + b },
+                title = "Average per round (${sg.size} ${if (sg.size == 1) "round" else "rounds"})",
+                rounds = sg.size,
+            )
+        }
 
         SectionHeader("Long game")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
