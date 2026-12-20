@@ -59,6 +59,15 @@ class CourseRepository(private val db: ParForAllDatabase) {
 
     suspend fun updateHole(hole: HoleEntity) = dao.upsertHole(hole)
 
+    /** Saves a shape you traced on the hole map, marked as yours so re-downloads keep it. */
+    suspend fun addTracedFeature(courseId: Long, hole: Int, type: FeatureType, points: List<LatLng>): Long =
+        dao.insertFeatures(listOf(CourseFeatureEntity(courseId = courseId, holeNumber = hole, type = type, points = points, closed = true, edited = true))).first()
+
+    /** Deletes a shape you traced. Downloaded shapes aren't deleted here. */
+    suspend fun deleteTracedFeature(feature: CourseFeatureEntity) {
+        if (feature.edited) dao.deleteFeature(feature.id)
+    }
+
     fun observeAllHoles(): Flow<List<HoleEntity>> = dao.observeAllHoles()
 
     /**
@@ -111,7 +120,8 @@ class CourseRepository(private val db: ParForAllDatabase) {
             ),
         )
         val id = save(course, holes, tees)
-        replaceFeatures(id, imported.features.map { f ->
+        dao.deleteImportedFeatures(id) // shapes you traced stay
+        dao.insertFeatures(imported.features.map { f ->
             CourseFeatureEntity(courseId = id, holeNumber = f.holeNumber, type = f.kind.toType(), points = f.points, closed = f.closed)
         })
         id

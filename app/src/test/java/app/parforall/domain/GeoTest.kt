@@ -85,4 +85,12 @@ class GeoTest {
         val p = Geo.interpolate(center, proj.fromXY(0.0, 300.0), 120.0)
         assertThat(Geo.distance(center, p)).isWithin(0.05).of(120.0)
     }
+
+    @Test fun areaOfARectangleInSquareMeters() {
+        val rect = listOf(proj.fromXY(0.0, 0.0), proj.fromXY(40.0, 0.0), proj.fromXY(40.0, 25.0), proj.fromXY(0.0, 25.0))
+        assertThat(Geo.area(rect)).isWithin(1.0).of(1000.0)
+        assertThat(Geo.area(rect + rect.first())).isWithin(1.0).of(1000.0) // closed ring
+        assertThat(Geo.area(rect.reversed())).isWithin(1.0).of(1000.0)     // either winding
+        assertThat(Geo.area(rect.take(2))).isEqualTo(0.0)
+    }
 }

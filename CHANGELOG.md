@@ -3,6 +3,12 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.25 — Trace missing shapes (#43)
+- **Trace** on the hole map: pick green, tee, fairway, bunker, water or penalty area, tap points around its edge (Undo point if you slip), then Finish. Satellite works best.
+- Traced shapes are saved with the course for that hole and count right away: hazard carries, the green's front and back, and the drawn map all use them.
+- Re-downloading the course from OpenStreetMap keeps your traced shapes and refreshes the rest.
+- Tap a shape you traced to delete it. Traced shapes are included in backups (backup format version 2; older backups still load).
+
 ## 0.24 — Hole map follows your hole (#49)
 - The hole map now frames only the hole you opened. Before, courses from OpenStreetMap could open zoomed out to the whole course.
 - Arrows beside the hole number step to the previous or next hole without leaving the map. Going back to scoring lands on the hole you were viewing.

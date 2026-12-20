@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parforall.data.db.CourseFeatureEntity
 import app.parforall.data.db.FeatureType
 import app.parforall.data.location.Fix
 import app.parforall.data.settings.DistanceUnit
@@ -88,6 +89,11 @@ fun HoleMapScreen(roundId: Long, startHole: Int, onBack: (hole: Int) -> Unit) {
     val fix by fixFlow.collectAsStateWithLifecycle(null)
     var target by remember(hole) { mutableStateOf<LatLng?>(null) }
     var pressed by remember(hole) { mutableStateOf<LatLng?>(null) }
+    val courseId = details?.round?.courseId
+    var tracing by remember(hole) { mutableStateOf(false) }
+    var traceKind by rememberSaveable { mutableStateOf(TraceKind.BUNKER) }
+    var tracePoints by remember(hole) { mutableStateOf(emptyList<LatLng>()) }
+    var selected by remember(hole) { mutableStateOf<CourseFeatureEntity?>(null) }
     var layerMenu by remember { mutableStateOf(false) }
     var greenView by rememberSaveable(hole) { mutableStateOf(false) }
     val clubs by remember { container.shots.observeClubDistances() }.collectAsStateWithLifecycle(emptyList())
@@ -219,8 +225,11 @@ fun HoleMapScreen(roundId: Long, startHole: Int, onBack: (hole: Int) -> Unit) {
                 key(hole) { HoleMapView( // a fresh map per hole, framed on that hole
                     features = g.features,
                     tee = tee, green = green, me = me, target = target, layer = layer, palette = palette,
-                    onTap = { target = it; pressed = null },
-                    onLongPress = { pressed = it },
+                    onTap = { at ->
+                        if (tracing) tracePoints = tracePoints + at
+                        else { target = at; pressed = null; selected = Tracing.tracedAt(g.features, hole, at) }
+                    },
+                    onLongPress = if (tracing) null else ({ pressed = it }),
                     modifier = Modifier.fillMaxSize(),
                     rings = rings,
                     labels = if (closeUp) distanceLabels + greenLabels else labels,
@@ -228,7 +237,14 @@ fun HoleMapScreen(roundId: Long, startHole: Int, onBack: (hole: Int) -> Unit) {
                     focus = if (closeUp) Rangefinder.greenArea(green!!, outline) else null,
                     greenMarks = listOfNotNull(greenPoints?.front, greenPoints?.back),
                     holePath = g.featuresFor(hole).filter { it.type == FeatureType.HOLE_PATH }.flatMap { it.points },
+                    trace = if (tracing) tracePoints else emptyList(),
                 ) }
+                if (courseId != null && !tracing) {
+                    FilledTonalButton(
+                        onClick = { tracing = true; target = null; pressed = null; selected = null },
+                        modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
+                    ) { Text("Trace") }
+                }
                 if (green != null) {
                     FilledTonalButton(
                         onClick = { greenView = !greenView },
@@ -248,6 +264,31 @@ fun HoleMapScreen(roundId: Long, startHole: Int, onBack: (hole: Int) -> Unit) {
                     Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    if (tracing && courseId != null) {
+                        TracePanel(
+                            kind = traceKind,
+                            points = tracePoints.size,
+                            onKind = { traceKind = it },
+                            onUndo = { tracePoints = tracePoints.dropLast(1) },
+                            onFinish = {
+                                val shape = tracePoints
+                                scope.launch { container.courses.addTracedFeature(courseId, hole, traceKind.type, shape) }
+                                tracePoints = emptyList()
+                                tracing = false
+                            },
+                            onCancel = { tracePoints = emptyList(); tracing = false },
+                        )
+                        return@Column
+                    }
+                    selected?.let { f ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("You traced this ${TraceKind.labelFor(f.type).lowercase()}.", Modifier.weight(1f))
+                            TextButton(onClick = {
+                                scope.launch { container.courses.deleteTracedFeature(f) }
+                                selected = null
+                            }) { Text("Delete shape") }
+                        }
+                    }
                     fun d(m: Double) = "${Rangefinder.toUnits(m, yards)} ${if (yards) "yds" else "m"}"
                     val fromLabel = if (me != null) "You" else "Tee"
                     when {
@@ -269,7 +310,6 @@ fun HoleMapScreen(roundId: Long, startHole: Int, onBack: (hole: Int) -> Unit) {
                                 .joinToString(" · ", prefix = "Green: "),
                         )
                     }
-                    val courseId = details?.round?.courseId
                     val p = pressed
                     if (courseId != null && p != null) {
                         var asking by remember(p) { mutableStateOf<PositionKind?>(null) }

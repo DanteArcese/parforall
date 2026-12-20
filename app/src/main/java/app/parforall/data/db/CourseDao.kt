@@ -70,6 +70,13 @@ interface CourseDao {
     @Query("DELETE FROM course_features WHERE courseId = :courseId")
     suspend fun deleteFeatures(courseId: Long)
 
+    /** Removes downloaded shapes, keeping the ones the golfer traced. */
+    @Query("DELETE FROM course_features WHERE courseId = :courseId AND edited = 0")
+    suspend fun deleteImportedFeatures(courseId: Long)
+
+    @Query("DELETE FROM course_features WHERE id = :id")
+    suspend fun deleteFeature(id: Long)
+
     @Insert
-    suspend fun insertFeatures(features: List<CourseFeatureEntity>)
+    suspend fun insertFeatures(features: List<CourseFeatureEntity>): List<Long>
 }

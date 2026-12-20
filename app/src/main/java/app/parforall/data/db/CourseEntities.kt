@@ -1,5 +1,6 @@
 package app.parforall.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import kotlinx.serialization.Serializable
 import androidx.room.ForeignKey
@@ -67,6 +68,8 @@ data class CourseFeatureEntity(
     val name: String = "",
     val points: List<LatLng>,
     val closed: Boolean,
+    /** True for shapes the golfer traced themselves; re-downloading the course keeps them. */
+    @ColumnInfo(defaultValue = "0") val edited: Boolean = false,
 )
 
 @Serializable
