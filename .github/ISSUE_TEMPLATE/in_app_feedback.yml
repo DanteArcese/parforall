@@ -1,0 +1,15 @@
+name: In-app feedback
+description: Sent from Settings → Send feedback
+labels: [in-app feedback]
+body:
+  - type: textarea
+    id: feedback
+    attributes:
+      label: Feedback
+    validations:
+      required: true
+  - type: textarea
+    id: device
+    attributes:
+      label: App and device info
+      description: Filled in by the app (no personal data)
