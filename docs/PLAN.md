@@ -8,7 +8,7 @@ Milestones are in priority order; each item is a GitHub issue.
 - [x] #2 Data model and local database
 
 ## M2 Keep score (MVP)
-- [ ] #3 Course library: add and edit courses by hand
+- [x] #3 Course library: add and edit courses by hand
 - [ ] #4 Scorecard: play a round and keep score
 - [ ] #5 Round history and round summary
 
