@@ -47,4 +47,18 @@ class PlayRoundFlowTest {
         compose.waitUntil(5_000) { finished }
         assertThat(runBlocking { c.rounds.details(roundId)!!.round.status }).isEqualTo(RoundStatus.FINISHED)
     }
+
+    @Test fun followsTheHoleTheMapWasLeftOn() {
+        val c = testContainer()
+        val roundId = runBlocking { c.playTestRound(c.saveTestCourse()) }
+        var shown = false
+        compose.setContent {
+            CompositionLocalProvider(LocalAppContainer provides c) {
+                PlayRoundScreen(roundId, onFinished = {}, onExit = {}, returnHole = 4, onReturnHoleShown = { shown = true })
+            }
+        }
+        compose.waitUntil(5_000) { shown }
+        compose.onNodeWithText("Hole 4").assertIsDisplayed()
+        compose.waitUntil(5_000) { runBlocking { c.rounds.details(roundId)!!.round.currentHole } == 4 }
+    }
 }

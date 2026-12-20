@@ -109,4 +109,22 @@ class HoleMapTest {
         compose.onNodeWithText("Whole hole").assertExists().performClick()
         compose.onNodeWithText("Green").assertExists()
     }
+
+    @Test fun arrowsCycleThroughHolesAndBackReturnsTheHoleShown() {
+        val c = testContainer()
+        val round = c.mapTestRound(UK_TEE)
+        var leftOn = 0
+        compose.setContent {
+            CompositionLocalProvider(LocalAppContainer provides c) { HoleMapScreen(round, 1, onBack = { leftOn = it }) }
+        }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Hole 1 · Par 4")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Previous hole").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Next hole").performClick()
+        compose.onNodeWithContentDescription("Next hole").performClick()
+        compose.onNodeWithText("Hole 3 · Par 4").assertExists()
+        compose.onNodeWithContentDescription("Previous hole").performClick()
+        compose.onNodeWithText("Hole 2 · Par 4").assertExists()
+        compose.onNodeWithContentDescription("Back").performClick()
+        assertThat(leftOn).isEqualTo(2)
+    }
 }

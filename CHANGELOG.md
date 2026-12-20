@@ -3,6 +3,10 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.24 — Hole map follows your hole (#49)
+- The hole map now frames only the hole you opened. Before, courses from OpenStreetMap could open zoomed out to the whole course.
+- Arrows beside the hole number step to the previous or next hole without leaving the map. Going back to scoring lands on the hole you were viewing.
+
 ## 0.23 — Green close-up (#42)
 - A **Green** button on the hole map zooms in on the green, with its front, center and back marked and labeled with their distances; **Whole hole** goes back.
 - Front and back are measured along your line to the pin, so they change with your angle of approach. The panel under the map lists them too.

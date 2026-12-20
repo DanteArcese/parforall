@@ -34,7 +34,8 @@ private fun GeoPoint.latLng() = LatLng(latitude, longitude)
  * [palette] over the [layer]'s tiles (or none), with you, an optional draggable target, the
  * lines between them, distance rings and labels. With [focus] the map closes in on those
  * points (the green); without it, it frames the whole hole. [greenMarks] are the front and back
- * of the green.
+ * of the green. [holePath] is this hole's centerline: the map frames this hole only, though
+ * the whole course is drawn.
  */
 @Composable
 fun HoleMapView(
@@ -53,6 +54,7 @@ fun HoleMapView(
     onTargetMoved: ((LatLng) -> Unit)? = null,
     focus: List<LatLng>? = null,
     greenMarks: List<LatLng> = emptyList(),
+    holePath: List<LatLng> = emptyList(),
 ) {
     val context = LocalContext.current
     val tap = rememberUpdatedState(onTap)
@@ -134,11 +136,12 @@ fun HoleMapView(
         }
 
         val frameKey: Any = focus ?: HOLE
-        if (framed[0] != frameKey && (tee != null || green != null || me != null)) {
+        if (framed[0] != frameKey && (tee != null || green != null || holePath.isNotEmpty() || me != null)) {
             framed[0] = frameKey
-            val pts = focus ?: (listOfNotNull(tee, green).ifEmpty { listOfNotNull(me) } +
-                features.filter { it.type == FeatureType.HOLE_PATH }.flatMap { it.points })
-            val bearing = if (tee != null && green != null) Geo.bearing(tee, green) else 0.0
+            val pts = focus ?: (listOfNotNull(tee, green) + holePath).ifEmpty { listOfNotNull(me) }
+            val start = tee ?: holePath.firstOrNull()
+            val end = green ?: holePath.lastOrNull()
+            val bearing = if (start != null && end != null && start != end) Geo.bearing(start, end) else 0.0
             m.mapOrientation = (-bearing).toFloat()
             val frame = {
                 val scale = m.tilesScaleFactor * if (m.isTilesScaledToDpi) density else 1f
