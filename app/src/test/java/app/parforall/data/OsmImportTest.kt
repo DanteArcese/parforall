@@ -22,6 +22,8 @@ import java.net.URLDecoder
 class OsmImportTest {
     private lateinit var server: HttpServer
     private var status = 200
+    /** Statuses to answer with first, before [status]. */
+    private val queued = ArrayDeque<Int>()
     private val requests = mutableListOf<String>()
     private lateinit var client: OsmClient
 
@@ -38,12 +40,13 @@ class OsmImportTest {
                 else -> fixture("maple_hollow.json")
             }.toByteArray()
             ex.responseHeaders.add("Content-Type", "application/json")
+            val status = queued.removeFirstOrNull() ?: status
             ex.sendResponseHeaders(status, if (status == 200) text.size.toLong() else -1)
             if (status == 200) ex.responseBody.use { it.write(text) } else ex.close()
         }
         server.start()
         val base = "http://127.0.0.1:${server.address.port}"
-        client = OsmClient(overpassUrl = "$base/api/interpreter", nominatimUrl = "$base/search")
+        client = OsmClient(overpassUrl = "$base/api/interpreter", nominatimUrl = "$base/search", retryDelaysMs = listOf(1, 1))
     }
 
     @After fun tearDown() = server.stop(0)
@@ -58,10 +61,27 @@ class OsmImportTest {
         assertThat(requests.last()).contains("way(100)")
     }
 
-    @Test fun busyServerIsExplained() {
-        status = 429
+    @Test fun busyServerIsExplainedAfterRetries() {
+        listOf(429, 502, 503, 504).forEach { code ->
+            status = code
+            requests.clear()
+            val e = assertThrows(OsmNetworkException::class.java) { kotlinx.coroutines.runBlocking { client.nearby(LatLng(0.0, 0.0)) } }
+            assertThat(e.message).isEqualTo(OsmClient.BUSY)
+            assertThat(requests).hasSize(3) // first try + 2 retries
+        }
+    }
+
+    @Test fun briefOutageIsRetried() = runTest {
+        queued.addAll(listOf(502, 504))
+        assertThat(client.nearby(LatLng(45.0, -93.0)).map { it.name }).contains("Riverbend Links")
+        assertThat(requests).hasSize(3)
+    }
+
+    @Test fun otherErrorsAreNotRetried() {
+        status = 400
         val e = assertThrows(OsmNetworkException::class.java) { kotlinx.coroutines.runBlocking { client.nearby(LatLng(0.0, 0.0)) } }
-        assertThat(e.message).isEqualTo("OpenStreetMap's server is busy. Try again in a minute.")
+        assertThat(e.message).contains("(400)")
+        assertThat(requests).hasSize(1)
     }
 
     @Test fun saveThenUpdateKeepsEditsAndTees() = runTest {

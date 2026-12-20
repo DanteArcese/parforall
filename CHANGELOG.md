@@ -3,6 +3,9 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## Fixes
+- Finding courses near you no longer fails at once when OpenStreetMap's server is overloaded (error 502, 503, 504 or 429): the app waits and tries twice more, then suggests searching by name.
+
 ## 0.12 — Shot tracking and My Bag (#12)
 - "Mark shot" on the GPS card saves where you hit from, with the club and lie. Each shot is measured to your next mark, or to the green center for the last approach.
 - My Bag (Settings or Stats): a standard 14-club set to start with; add, rename, change type, remove and reorder clubs.
