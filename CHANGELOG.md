@@ -3,6 +3,10 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.27.1 — Hole map fixes
+- A turned hole map no longer shows a strip of map below the distance panel.
+- The satellite credit says "(saved sharp photos)" when the course's saved photos are in use, so you can tell them from the live layer.
+
 ## 0.27 — Plays-like distances (#56)
 - Distances now say how far the shot **plays**: uphill adds and downhill takes off, a headwind adds more than a tailwind takes off, and cold air plays longer than warm. On the GPS card under the center number ("Plays like 156" with the reasons), and on the hole map for the target and the green.
 - The current wind and temperature show under the distances and refresh every 15 minutes.

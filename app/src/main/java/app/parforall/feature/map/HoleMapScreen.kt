@@ -41,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -256,7 +257,7 @@ fun HoleMapScreen(roundId: Long, startHole: Int, onBack: (hole: Int) -> Unit) {
             }
         } else emptyList()
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) { // a turned map must not draw under the panel
                 key(hole) { HoleMapView( // a fresh map per hole, framed on that hole
                     features = g.features,
                     tee = tee, green = green, me = me, target = target, layer = layer, palette = palette,
@@ -293,7 +294,7 @@ fun HoleMapScreen(roundId: Long, startHole: Int, onBack: (hole: Int) -> Unit) {
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
                     shape = MaterialTheme.shapes.extraSmall,
                 ) {
-                    Text(MapStyle.attribution(layer, ImagerySources.byId(savedPhotos?.sourceId) ?: photoSource), Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.labelSmall)
+                    Text(MapStyle.attribution(layer, ImagerySources.byId(savedPhotos?.sourceId) ?: photoSource, saved = savedPhotos != null), Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.labelSmall)
                 }
             }
             Surface(tonalElevation = 3.dp) {
