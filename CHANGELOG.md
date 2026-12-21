@@ -3,6 +3,11 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.27 — Plays-like distances (#56)
+- Distances now say how far the shot **plays**: uphill adds and downhill takes off, a headwind adds more than a tailwind takes off, and cold air plays longer than warm. On the GPS card under the center number ("Plays like 156" with the reasons), and on the hole map for the target and the green.
+- The current wind and temperature show under the distances and refresh every 15 minutes.
+- Weather and ground heights come free from Open-Meteo, for the course's location only (never your own position). Ground heights are saved per course after the first time. Turn it off in Settings → Plays-like distances; without signal you get plain distances.
+
 ## 0.26.1 — Satellite at full sharpness
 - The satellite layer now draws photos at your screen's full resolution. Before, it used a lower-detail version enlarged about 3× (to keep street-map labels readable), so saved sharp photos looked blurry. The street map is unchanged.
 

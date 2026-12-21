@@ -73,6 +73,9 @@ import app.parforall.ui.appViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import app.parforall.domain.playslike.PlaysLike
+import app.parforall.feature.playslike.PlaysLikeText
+import app.parforall.feature.playslike.rememberPlaysLike
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,6 +108,7 @@ fun HoleMapScreen(roundId: Long, startHole: Int, onBack: (hole: Int) -> Unit) {
     val layer = MapStyle.layerFor(settings.mapLayer, here)
     val photoSource = ImagerySources.forLocation(here)
     val savedPhotos = rememberSavedPhotos(courseId)
+    val playsLike = rememberPlaysLike(courseId, geo)
     val photoJob = container.photos.jobs.collectAsStateWithLifecycle().value[courseId]
     val photoTarget = courseId?.let { id ->
         geo?.let { g -> CoursePhotoTarget.of(id, here, g.features.flatMap { it.points } + g.holes.values.flatMap { listOfNotNull(it.tee, it.greenCenter) }) }
@@ -220,7 +224,8 @@ fun HoleMapScreen(roundId: Long, startHole: Int, onBack: (hole: Int) -> Unit) {
             val t = target
             if (from != null && t != null) {
                 val d = Geo.distance(from, t)
-                add(MapLabel(Geo.interpolate(from, t, d / 2), listOf(n(d)), MapLabel.Kind.DISTANCE, anchorX = -0.3f))
+                val plays = PlaysLikeText.short(playsLike?.distance(from, t), yards)
+                add(MapLabel(Geo.interpolate(from, t, d / 2), listOfNotNull(n(d), plays), MapLabel.Kind.DISTANCE, anchorX = -0.3f))
             }
             if (t != null && green != null) {
                 val d = Geo.distance(t, green)
@@ -322,17 +327,18 @@ fun HoleMapScreen(roundId: Long, startHole: Int, onBack: (hole: Int) -> Unit) {
                         }
                     }
                     fun d(m: Double) = "${Rangefinder.toUnits(m, yards)} ${if (yards) "yds" else "m"}"
+                    fun plays(a: LatLng, b: LatLng) = PlaysLikeText.short(playsLike?.distance(a, b), yards)?.let { " · $it" }.orEmpty()
                     val fromLabel = if (me != null) "You" else "Tee"
                     when {
                         from == null -> Text("Tap the map to measure. Turn on GPS distances to measure from where you stand.")
                         target != null -> Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("$fromLabel → target: ${d(Geo.distance(from, target!!))}", style = MaterialTheme.typography.titleMedium)
-                                if (green != null) Text("Target → green: ${d(Geo.distance(target!!, green))}", style = MaterialTheme.typography.titleMedium)
+                                Text("$fromLabel → target: ${d(Geo.distance(from, target!!))}${plays(from, target!!)}", style = MaterialTheme.typography.titleMedium)
+                                if (green != null) Text("Target → green: ${d(Geo.distance(target!!, green))}${plays(target!!, green)}", style = MaterialTheme.typography.titleMedium)
                             }
                             TextButton(onClick = { target = null }) { Text("Clear") }
                         }
-                        green != null -> Text("$fromLabel → green center: ${d(Geo.distance(from, green))}. Tap the map to place a target; long-press the target to drag it.",
+                        green != null -> Text("$fromLabel → green center: ${d(Geo.distance(from, green))}${plays(from, green)}. Tap the map to place a target; long-press the target to drag it.",
                             style = MaterialTheme.typography.titleMedium)
                         else -> Text("Tap the map to measure.")
                     }
@@ -342,6 +348,11 @@ fun HoleMapScreen(roundId: Long, startHole: Int, onBack: (hole: Int) -> Unit) {
                                 .joinToString(" · ", prefix = "Green: "),
                         )
                     }
+                    val plan = from?.let { a -> (target ?: green)?.let { b -> playsLike?.distance(a, b) } }
+                    if (plan != null && PlaysLike.differs(plan)) {
+                        Text("Plays like: ${PlaysLikeText.breakdown(plan, yards)}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    playsLike?.weather?.let { Text(PlaysLikeText.weather(it, yards), style = MaterialTheme.typography.bodySmall) }
                     val p = pressed
                     if (courseId != null && p != null) {
                         var asking by remember(p) { mutableStateOf<PositionKind?>(null) }

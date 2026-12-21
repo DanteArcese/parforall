@@ -62,6 +62,7 @@ import app.parforall.domain.geo.Rangefinder
 import app.parforall.feature.coursefix.SetHereButtons
 import app.parforall.feature.gps.GpsStatus
 import app.parforall.feature.gps.RangefinderCard
+import app.parforall.feature.playslike.rememberPlaysLike
 import app.parforall.feature.shots.ShotSection
 import app.parforall.feature.games.GamesStatusCard
 import app.parforall.feature.games.scrambleTeams
@@ -123,6 +124,8 @@ fun PlayRoundScreen(
     }
     val fix by fixFlow.collectAsStateWithLifecycle(null)
     val yards = settings.units == DistanceUnit.YARDS
+    // Only while GPS distances are shown: plays-like needs the golfer's live position.
+    val playsLike = rememberPlaysLike(d.round.courseId.takeIf { gpsAllowed && !editing }, geo)
     KeepScreenOn(settings.keepScreenOn && !editing)
 
     val me = d.me
@@ -198,6 +201,8 @@ fun PlayRoundScreen(
                     }
                     RangefinderCard(
                         status = status, yards = yards, hole = hole, suggestion = suggestion,
+                        playsLike = if (status is GpsStatus.Live) playsLike?.distance(status.fix.position, g.greenCenter(hole)!!) else null,
+                        weather = playsLike?.weather,
                         onEnableGps = requestGps,
                         onGoToHole = { n -> scope.launch { pager.animateScrollToPage(holes.indexOf(n)) } },
                         extra = {

@@ -1,6 +1,10 @@
 package app.parforall
 
 import android.content.Context
+import app.parforall.data.conditions.ConditionsRepository
+import app.parforall.data.conditions.JsonHttp
+import app.parforall.data.conditions.OpenMeteo
+import app.parforall.data.conditions.UrlJsonHttp
 import app.parforall.data.db.ParForAllDatabase
 import app.parforall.data.imagery.PhotoDownloader
 import app.parforall.data.imagery.PhotoHttp
@@ -26,6 +30,7 @@ class AppContainer(
     context: Context,
     databaseFactory: (Context) -> ParForAllDatabase = ParForAllDatabase::create,
     photoHttp: PhotoHttp = UrlPhotoHttp(),
+    conditionsHttp: JsonHttp = UrlJsonHttp(),
 ) {
     private val appContext = context.applicationContext
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -42,4 +47,5 @@ class AppContainer(
     val osm = OsmClient()
     val location = LocationProvider(appContext)
     val photos by lazy { PhotoDownloader(PhotoStore(File(appContext.filesDir, "course-photos")), photoHttp, appScope) }
+    val conditions by lazy { ConditionsRepository(File(appContext.filesDir, "course-elevation"), OpenMeteo(conditionsHttp)) }
 }

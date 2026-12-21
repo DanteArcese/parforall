@@ -43,8 +43,12 @@ Milestones are in priority order; each item is a GitHub issue.
 - [x] #43 Trace missing fairways, bunkers, water and greens
 - [x] Sharper satellite: USGS NAIP saved per course; free national photos for NL, FR, ES, CH, AT, JP (approved 2026-12-21)
 
+## M8 Smarter on the course
+- [x] #56 Plays-like distances: slope, wind and temperature (Open-Meteo, approved 2026-12-21)
+- [ ] #57 Club suggestions from your bag and the plays-like distance
+- [ ] #58 Distances on the lock screen
+
 ## Later (needs owner approval: new network destination or SDK)
-- "Plays like" distance from wind and elevation (needs a weather/elevation service).
 - More countries' free aerial photos (each a new network destination), e.g. Belgium (Flanders) and German states (where the license allows).
 - Optional "use your own key" for commercial worldwide satellite photos.
 - Wear OS companion for distances on the wrist.
