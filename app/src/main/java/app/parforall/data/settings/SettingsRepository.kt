@@ -35,6 +35,7 @@ data class UserSettings(
     val ringMode: RingMode = RingMode.DISTANCES,
     val drawnStyle: DrawnStyle = DrawnStyle.AUTO,
     val playsLike: Boolean = true,
+    val lockScreenDistances: Boolean = true,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -53,6 +54,7 @@ class SettingsRepository(private val context: Context) {
         val ringMode = stringPreferencesKey("ring_mode")
         val drawnStyle = stringPreferencesKey("drawn_style")
         val playsLike = booleanPreferencesKey("plays_like")
+        val lockScreen = booleanPreferencesKey("lock_screen_distances")
     }
 
     val settings: Flow<UserSettings> = context.dataStore.data.map { p ->
@@ -70,6 +72,7 @@ class SettingsRepository(private val context: Context) {
             ringMode = p[Keys.ringMode]?.let { runCatching { RingMode.valueOf(it) }.getOrNull() } ?: d.ringMode,
             drawnStyle = p[Keys.drawnStyle]?.let { runCatching { DrawnStyle.valueOf(it) }.getOrNull() } ?: d.drawnStyle,
             playsLike = p[Keys.playsLike] ?: d.playsLike,
+            lockScreenDistances = p[Keys.lockScreen] ?: d.lockScreenDistances,
         )
     }
 
@@ -84,6 +87,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setOnboardingDone(value: Boolean) = context.dataStore.edit { it[Keys.onboardingDone] = value }
     suspend fun setHighContrast(value: Boolean) = context.dataStore.edit { it[Keys.highContrast] = value }
     suspend fun setMapLayer(value: MapLayer) = context.dataStore.edit { it[Keys.mapLayer] = value.name }
+    suspend fun setLockScreenDistances(value: Boolean) = context.dataStore.edit { it[Keys.lockScreen] = value }
     suspend fun setPlaysLike(value: Boolean) = context.dataStore.edit { it[Keys.playsLike] = value }
     suspend fun setRingMode(value: RingMode) = context.dataStore.edit { it[Keys.ringMode] = value.name }
 

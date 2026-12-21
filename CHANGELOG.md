@@ -3,6 +3,11 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.29 — Distances on the lock screen (#58)
+- During a round with GPS distances on, a notification shows the hole and front, center and back of the green (and how it plays), so you can read them on the lock screen without unlocking.
+- **◀ Hole** and **Hole ▶** in the notification change the hole; tap it to open the round. It stops by itself when the round is finished or discarded, from its **Stop** button, or after 8 hours.
+- Turn it off in Settings → Distances on the lock screen. Android 13 and later asks once for permission to show notifications. Your position stays on the phone.
+
 ## 0.28 — Club suggestions (#57)
 - The GPS card and the hole map suggest a club for the shot, picked for how far it **plays** (slope, wind, temperature): "Club: 7 Iron (your avg 150 yds)". When the shot sits between two clubs, both are named ("7 Iron or 8 Iron").
 - Uses your own average once you've marked 3 shots with a club (My Bag); until then, typical distances for a mid-handicap golfer, labeled as such.

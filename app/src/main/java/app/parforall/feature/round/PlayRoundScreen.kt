@@ -63,6 +63,7 @@ import app.parforall.feature.coursefix.SetHereButtons
 import app.parforall.feature.gps.GpsStatus
 import app.parforall.feature.gps.RangefinderCard
 import app.parforall.feature.playslike.rememberPlaysLike
+import app.parforall.feature.lockscreen.LockScreenDistances
 import app.parforall.feature.shots.ShotSection
 import app.parforall.feature.games.GamesStatusCard
 import app.parforall.feature.games.scrambleTeams
@@ -126,6 +127,7 @@ fun PlayRoundScreen(
     val yards = settings.units == DistanceUnit.YARDS
     // Only while GPS distances are shown: plays-like needs the golfer's live position.
     val playsLike = rememberPlaysLike(d.round.courseId.takeIf { gpsAllowed && !editing }, geo)
+    LockScreenDistances(roundId, on = gpsAllowed && !editing && settings.lockScreenDistances && d.round.status == RoundStatus.IN_PROGRESS)
     KeepScreenOn(settings.keepScreenOn && !editing)
 
     val me = d.me
