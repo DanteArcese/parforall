@@ -18,3 +18,5 @@ import kotlinx.serialization.Serializable
 @Serializable data object MyBagRoute
 @Serializable data object PlayersRoute
 @Serializable data object AboutRoute
+@Serializable data object PracticeRoute
+@Serializable data class PracticeSessionRoute(val id: Long)

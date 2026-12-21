@@ -17,6 +17,8 @@ All data lives in one local Room database (`parforall.db`). Exported schemas are
 | `hole_scores` | Score of one player on one hole (PK roundPlayerId+holeNumber) | strokes, putts, fairway (HIT/LEFT/RIGHT/SHORT/LONG), penalties, sandShots, firstPuttFeet |
 | `shots` | A tracked shot | roundPlayerId, holeNumber, sequence, lat/lon, clubId (SET NULL), clubName, lie, penalty |
 | `clubs` | Your bag | name, type, sortOrder, active |
+| `practice_sessions` | A practice session | startedAt, finishedAt (null while going on), note |
+| `practice_sets` | One drill in a session (CASCADE on session delete) | drillId (built-in id or `custom`), name, area (PUTTING/SHORT_GAME/RANGE), distanceMeters?, clubName, attempts, successes |
 
 Deleting a course deletes its holes, tee sets and features but **keeps rounds** (they carry a
 snapshot of name, pars, stroke indexes and tee data). Deleting a round deletes its players,
@@ -28,6 +30,7 @@ scores and shots.
 |---|---|---|
 | 1 | 0.1 (#2) | Initial schema: courses, holes, course features, tee sets, players, rounds, round players, hole scores, shots, clubs |
 | 2 | 0.1.52+ (#43) | `course_features.edited` (INTEGER NOT NULL DEFAULT 0). Existing shapes become downloaded shapes. Migration `MIGRATION_1_2`, tested by `MigrationTest`. |
+| 3 | 0.1.66+ (#64) | New tables `practice_sessions` and `practice_sets`. Nothing existing changes. Migration `MIGRATION_2_3`, tested by `MigrationTest`; backup format version 3. |
 
 ## Games (`rounds.gamesJson`)
 A JSON list of games (`domain/games/Games.kt`), empty string for none. Each entry has a `type`:

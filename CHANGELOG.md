@@ -3,6 +3,16 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.30 — Practice sessions (#64)
+- **Practice** (from the Play screen): pick a drill and count each ball with big ✓ and ✗ buttons; Undo fixes a mis-tap.
+  - Putting: short putts, a distance ladder and lag putting.
+  - Short game: chip it close, bunker escapes and up and down.
+  - Range: target practice, fairway finder and free practice.
+  - Or name your own drill.
+- Choose a distance and club where the drill has them. Save a set any time, or once the suggested number of balls is done.
+- **Your progress** shows each drill's success rate (per distance and club) and whether your last 3 sessions are up or down on the ones before.
+- Practice sessions are included in backups (backup format version 3; older backups still load). Database version 3 adds two tables; nothing existing changes.
+
 ## 0.29 — Distances on the lock screen (#58)
 - During a round with GPS distances on, a notification shows the hole and front, center and back of the green (and how it plays), so you can read them on the lock screen without unlocking.
 - **◀ Hole** and **Hole ▶** in the notification change the hole; tap it to open the round. It stops by itself when the round is finished or discarded, from its **Stop** button, or after 8 hours.

@@ -15,6 +15,7 @@ import app.parforall.data.osm.OsmClient
 import app.parforall.data.repo.ClubRepository
 import app.parforall.data.repo.CourseRepository
 import app.parforall.data.repo.PlayerRepository
+import app.parforall.data.repo.PracticeRepository
 import app.parforall.data.repo.RoundRepository
 import app.parforall.feature.handicap.HandicapTracker
 import app.parforall.feature.shots.ShotTracker
@@ -41,6 +42,7 @@ class AppContainer(
     val rounds by lazy { RoundRepository(database) }
     val players by lazy { PlayerRepository(database) }
     val clubs by lazy { ClubRepository(database) }
+    val practice by lazy { PracticeRepository(database) }
     val handicap by lazy { HandicapTracker(rounds, players) }
     val shots by lazy { ShotTracker(rounds, courses, clubs) }
     val updates = UpdateManager(appContext, settings, appScope)

@@ -15,8 +15,12 @@ data class ImportPlan(
     val coursesReplaced: Int = 0,
     val roundsAdded: Int = 0,
     val roundsReplaced: Int = 0,
+    val practiceAdded: Int = 0,
+    val practiceReplaced: Int = 0,
 ) {
-    val empty: Boolean get() = listOf(playersAdded, playersUpdated, clubsAdded, coursesAdded, coursesReplaced, roundsAdded, roundsReplaced).all { it == 0 }
+    val empty: Boolean get() = listOf(
+        playersAdded, playersUpdated, clubsAdded, coursesAdded, coursesReplaced, roundsAdded, roundsReplaced, practiceAdded, practiceReplaced,
+    ).all { it == 0 }
 
     /** Plain-language summary, one line per kind of change. */
     fun lines(): List<String> = buildList {
@@ -28,6 +32,8 @@ data class ImportPlan(
         if (playersAdded > 0) add("Add ${n(playersAdded, "player", "players")}")
         if (playersUpdated > 0) add("Update ${n(playersUpdated, "player", "players")}")
         if (clubsAdded > 0) add("Add ${n(clubsAdded, "club", "clubs")} to your bag")
+        if (practiceAdded > 0) add("Add ${n(practiceAdded, "practice session", "practice sessions")}")
+        if (practiceReplaced > 0) add("Replace ${n(practiceReplaced, "practice session", "practice sessions")} already on this phone")
         if (isEmpty()) add("Nothing to import: the backup is empty.")
     }
 }
@@ -43,6 +49,7 @@ class BackupRepository(private val db: ParForAllDatabase) {
     private val rounds = db.rounds()
     private val players = db.players()
     private val clubs = db.clubs()
+    private val practice = db.practice()
 
     suspend fun export(appVersion: String, now: Long = System.currentTimeMillis()): Backup = db.withTransaction {
         Backup(
@@ -57,12 +64,14 @@ class BackupRepository(private val db: ParForAllDatabase) {
             rounds = rounds.allDetails().map { r ->
                 RoundBackup(r.round, r.sortedPlayers.map { p -> RoundPlayerBackup(p.player, p.scores, p.shots) })
             },
+            practice = practice.allSessions().map { PracticeBackup(it.session, it.sortedSets) },
         )
     }
 
     suspend fun plan(b: Backup): ImportPlan {
         val m = Matcher(players.all(), courses.allCourses(), rounds.allDetails().map { it.round })
         val existingClubs = clubs.clubs().map { it.name.lowercase() }.toSet()
+        val localPractice = practice.allSessions().map { it.session.startedAt }.toSet()
         return ImportPlan(
             playersAdded = b.players.count { m.player(it) == null },
             playersUpdated = b.players.count { m.player(it) != null },
@@ -71,6 +80,8 @@ class BackupRepository(private val db: ParForAllDatabase) {
             coursesReplaced = b.courses.count { m.course(it.course) != null },
             roundsAdded = b.rounds.count { m.round(it.round) == null },
             roundsReplaced = b.rounds.count { m.round(it.round) != null },
+            practiceAdded = b.practice.count { it.session.startedAt !in localPractice },
+            practiceReplaced = b.practice.count { it.session.startedAt in localPractice },
         )
     }
 
@@ -127,6 +138,14 @@ class BackupRepository(private val db: ParForAllDatabase) {
                     pb.scores.forEach { rounds.upsertScore(it.copy(roundPlayerId = rpId)) }
                     pb.shots.forEach { rounds.insertShot(it.copy(id = 0, roundPlayerId = rpId, clubId = it.clubId?.let { c -> clubIds[c] })) }
                 }
+            }
+
+            // Practice sessions match by start time: the same session is replaced, not doubled.
+            val localPractice = practice.allSessions().associateBy { it.session.startedAt }
+            b.practice.forEach { pb ->
+                localPractice[pb.session.startedAt]?.let { practice.deleteSession(it.session.id) }
+                val id = practice.insertSession(pb.session.copy(id = 0))
+                pb.sets.forEach { practice.insertSet(it.copy(id = 0, sessionId = id)) }
             }
         }
         return plan

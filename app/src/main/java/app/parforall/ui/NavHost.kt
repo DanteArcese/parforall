@@ -5,6 +5,9 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import app.parforall.feature.practice.PracticeCard
+import app.parforall.feature.practice.PracticeScreen
+import app.parforall.feature.practice.PracticeSessionScreen
 import androidx.navigation.toRoute
 import app.parforall.feature.about.AboutScreen
 import app.parforall.feature.courses.CourseDetailScreen
@@ -47,6 +50,7 @@ fun ParForAllNavHost(nav: NavHostController, modifier: Modifier = Modifier) {
                 onResume = { nav.navigate(PlayRoundRoute(it)) },
                 cards = {
                     HandicapCard(onOpen = { nav.navigate(HandicapRoute) })
+                    PracticeCard(onOpen = { nav.navigate(PracticeRoute) }, onContinue = { nav.navigate(PracticeSessionRoute(it)) })
                     LastRoundCard(onOpen = { nav.navigate(RoundSummaryRoute(it)) })
                 },
             )
@@ -164,5 +168,11 @@ fun ParForAllNavHost(nav: NavHostController, modifier: Modifier = Modifier) {
         composable<PlayersRoute> { PlayersScreen(onBack = { nav.popBackStack() }) }
         composable<MyBagRoute> { MyBagScreen(onBack = { nav.popBackStack() }) }
         composable<AboutRoute> { AboutScreen(onBack = { nav.popBackStack() }) }
+        composable<PracticeRoute> {
+            PracticeScreen(onOpenSession = { nav.navigate(PracticeSessionRoute(it)) }, onBack = { nav.popBackStack() })
+        }
+        composable<PracticeSessionRoute> { entry ->
+            PracticeSessionScreen(entry.toRoute<PracticeSessionRoute>().id, onBack = { nav.popBackStack() })
+        }
     }
 }
