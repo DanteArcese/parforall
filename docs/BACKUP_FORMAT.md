@@ -1,8 +1,8 @@
 # Par For All backup format
 
 Settings → Your data → **Back up** saves everything on the phone into one JSON file:
-players, clubs, courses (with holes, tees and map features) and rounds (with every player's
-scores and marked shots). **Restore** reads that file back. You can use it to move to a
+players, clubs, courses (with holes, tees and map features), rounds (with every player's
+scores and marked shots) and practice sessions. **Restore** reads that file back. You can use it to move to a
 new phone, keep a copy in your own cloud storage, or open it in another tool.
 
 The file is plain text. Nothing is uploaded by Par For All; you choose where it is saved.
@@ -12,13 +12,14 @@ The file is plain text. Nothing is uploaded by Par For All; you choose where it 
 | Field | Meaning |
 |---|---|
 | `format` | Always `"parforall-backup"`. Files without it are refused. |
-| `version` | Format version, currently `2`. A file from a newer version asks you to update the app. Version 1 files still load (see below). |
+| `version` | Format version, currently `3`. A file from a newer version asks you to update the app. Older files still load (see below). |
 | `exportedAt` | When the file was made, in milliseconds since 1970 (UTC). |
 | `appVersion` | App version that made it. |
 | `players` | People: `name`, `isMe`, `handicapIndex` (or null). |
 | `clubs` | Your bag: `name`, `type` (`DRIVER`, `WOOD`, `HYBRID`, `IRON`, `WEDGE`, `PUTTER`), `sortOrder`, `active`. |
 | `courses` | Each with `course`, `holes`, `tees`, `features`. A feature's `edited` is `true` for shapes traced in the app (added in version 2; missing means `false`). |
 | `rounds` | Each with `round` and `players`; each player has `player`, `scores`, `shots`. |
+| `practice` | Practice sessions (added in version 3; missing means none). Each has `session` (`startedAt`, `finishedAt`, `note`) and `sets`: `drillId`, `name`, `area` (`PUTTING`, `SHORT_GAME`, `RANGE`), `distanceMeters` (or null), `clubName`, `attempts`, `successes`. |
 
 Field names inside each record match the app's database tables, described in
 [`DATA_MODEL.md`](DATA_MODEL.md). Distances are in metres; coordinates are WGS84 latitude
@@ -34,6 +35,7 @@ the links are kept.
 - **Clubs** are matched by name.
 - **Courses** are matched by OpenStreetMap id, or by name and number of holes. A matched course is replaced by the file's copy.
 - **Rounds** are matched by start time and course name. A matched round is replaced, so restoring the same file twice doesn't create duplicates.
+- **Practice sessions** are matched by start time; a matched session is replaced.
 - Nothing on the phone is deleted unless the file has a matching copy.
 - Restoring is all-or-nothing: if anything fails, nothing changes.
 
@@ -49,13 +51,14 @@ A file that can't be read at all gets a plain explanation instead.
 ```json
 {
   "format": "parforall-backup",
-  "version": 2,
+  "version": 3,
   "exportedAt": 1766246400000,
   "appVersion": "0.1.30",
   "players": [{ "id": 1, "name": "Me", "isMe": true, "handicapIndex": 14.2 }],
   "clubs": [{ "id": 1, "name": "Driver", "type": "DRIVER", "sortOrder": 0, "active": true }],
   "courses": [],
-  "rounds": []
+  "rounds": [],
+  "practice": []
 }
 ```
 

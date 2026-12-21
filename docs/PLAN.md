@@ -48,8 +48,10 @@ Milestones are in priority order; each item is a GitHub issue.
 - [x] #57 Club suggestions from your bag and the plays-like distance
 - [x] #58 Distances on the lock screen
 
+## M9 Practice
+- [x] #64 Practice sessions: putting, short game and range drills with progress
+
 ## Later (needs owner approval: new network destination or SDK)
 - More countries' free aerial photos (each a new network destination), e.g. Belgium (Flanders) and German states (where the license allows).
 - Optional "use your own key" for commercial worldwide satellite photos.
 - Wear OS companion for distances on the wrist.
-- Practice sessions (range and putting drills).

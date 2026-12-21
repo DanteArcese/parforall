@@ -63,7 +63,27 @@ class MigrationTest {
         assertThat(f.type).isEqualTo(FeatureType.GREEN)
         assertThat(f.points).hasSize(3)
         assertThat(f.edited).isFalse()
-        assertThat(room.openHelper.readableDatabase.version).isEqualTo(2)
+        assertThat(room.openHelper.readableDatabase.version).isEqualTo(3)
+        room.close()
+    }
+
+    @Test fun version2GainsEmptyPracticeTablesAndKeepsRounds() {
+        val name = "migration-2.db"
+        createVersion(name, 2) { db ->
+            db.execSQL("INSERT INTO courses (id, name, location, holeCount, source, createdAt, updatedAt) VALUES (1, 'Old Links', '', 9, 'OSM', 0, 0)")
+            db.execSQL("INSERT INTO course_features (id, courseId, holeNumber, type, name, points, closed, edited) VALUES (5, 1, 1, 'BUNKER', '', '1.0,2.0;1.1,2.0;1.1,2.1', 1, 1)")
+        }
+        val room = open(name)
+        assertThat(runBlocking { room.courses().features(1) }.single().edited).isTrue()
+        val practice = room.practice()
+        val id = runBlocking { practice.insertSession(PracticeSessionEntity(startedAt = 100)) }
+        runBlocking {
+            practice.insertSet(PracticeSetEntity(sessionId = id, drillId = "short-putts", name = "Short putts", area = app.parforall.domain.practice.PracticeArea.PUTTING, distanceMeters = 0.91, attempts = 10, successes = 8))
+        }
+        assertThat(runBlocking { practice.allSessions() }.single().successes).isEqualTo(8)
+        runBlocking { practice.deleteSession(id) }
+        assertThat(runBlocking { practice.allSessions() }).isEmpty()
+        assertThat(room.openHelper.readableDatabase.query("SELECT COUNT(*) FROM practice_sets").use { it.moveToFirst(); it.getInt(0) }).isEqualTo(0)
         room.close()
     }
 }

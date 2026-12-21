@@ -43,6 +43,12 @@ class BackupTest {
             val driver = c.shots.bag().first()
             c.shots.mark(rp, 1, LatLng(1.0, 2.0), driver, Lie.TEE)
             c.rounds.setScore(HoleScoreEntity(rp, 2, strokes = 5, putts = 2, firstPuttFeet = 12))
+            val session = c.practice.startOrContinue(now = 1_700_100_000_000)
+            c.practice.addSet(app.parforall.data.db.PracticeSetEntity(sessionId = session, drillId = "short-putts", name = "Short putts",
+                area = app.parforall.domain.practice.PracticeArea.PUTTING, distanceMeters = 0.9144, attempts = 10, successes = 8), now = 5)
+            c.practice.addSet(app.parforall.data.db.PracticeSetEntity(sessionId = session, drillId = "target", name = "Target practice",
+                area = app.parforall.domain.practice.PracticeArea.RANGE, clubName = "7 Iron", attempts = 20, successes = 9), now = 6)
+            c.practice.finish(session, now = 1_700_100_900_000)
         }
         return c
     }
@@ -61,6 +67,7 @@ class BackupTest {
                     p.shots.map { it.copy(id = 0, roundPlayerId = 0, clubId = null) })
             })
         },
+        practice.map { pb -> pb.session.copy(id = 0) to pb.sets.map { it.copy(id = 0, sessionId = 0) } },
     )
 
     @Test fun roundTripKeepsEverything(): Unit = runBlocking {
@@ -77,6 +84,8 @@ class BackupTest {
         assertThat(plan.coursesAdded).isEqualTo(1)
         assertThat(plan.playersAdded).isEqualTo(2)
         assertThat(plan.clubsAdded).isEqualTo(14)
+        assertThat(plan.practiceAdded).isEqualTo(1)
+        assertThat(plan.lines()).contains("Add 1 practice session")
         repo.apply(decoded)
 
         val again = repo.export("0.1.test", now = 42)
@@ -100,7 +109,9 @@ class BackupTest {
         assertThat(plan.playersUpdated).isEqualTo(2)
         assertThat(plan.clubsAdded).isEqualTo(0)
         assertThat(plan.lines()).contains("Replace 1 round already on this phone")
+        assertThat(plan.practiceReplaced).isEqualTo(1)
         repo.apply(backup)
+        assertThat(a.database.practice().allSessions().single().sets).hasSize(2)
         assertThat(a.rounds.allDetailsForTest()).hasSize(1)
         assertThat(a.database.courses().allCourses()).hasSize(1)
         assertThat(a.database.players().all()).hasSize(2)

@@ -6,6 +6,8 @@ import app.parforall.data.db.CourseFeatureEntity
 import app.parforall.data.db.HoleEntity
 import app.parforall.data.db.HoleScoreEntity
 import app.parforall.data.db.PlayerEntity
+import app.parforall.data.db.PracticeSessionEntity
+import app.parforall.data.db.PracticeSetEntity
 import app.parforall.data.db.RoundEntity
 import app.parforall.data.db.RoundPlayerEntity
 import app.parforall.data.db.ShotEntity
@@ -28,10 +30,12 @@ data class Backup(
     val clubs: List<ClubEntity> = emptyList(),
     val courses: List<CourseBackup> = emptyList(),
     val rounds: List<RoundBackup> = emptyList(),
+    /** Since version 3. */
+    val practice: List<PracticeBackup> = emptyList(),
 ) {
     companion object {
         const val FORMAT = "parforall-backup"
-        const val VERSION = 2
+        const val VERSION = 3
     }
 }
 
@@ -52,6 +56,9 @@ data class RoundPlayerBackup(
     val scores: List<HoleScoreEntity> = emptyList(),
     val shots: List<ShotEntity> = emptyList(),
 )
+
+@Serializable
+data class PracticeBackup(val session: PracticeSessionEntity, val sets: List<PracticeSetEntity> = emptyList())
 
 /** A backup file that can't be used, with a message for the user. */
 class BackupException(message: String) : Exception(message)
