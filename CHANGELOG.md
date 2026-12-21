@@ -3,6 +3,9 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.26.1 — Satellite at full sharpness
+- The satellite layer now draws photos at your screen's full resolution. Before, it used a lower-detail version enlarged about 3× (to keep street-map labels readable), so saved sharp photos looked blurry. The street map is unchanged.
+
 ## 0.26 — Sharper satellite photos
 - **US:** save a course's USGS NAIP aerial photos on your phone (30–60 cm per pixel, several times sharper than before). Greens, bunkers and mowing lines are clear. From the course screen or the hole map's layer menu; about 5–15 MB per course, best on Wi-Fi.
 - **More countries:** free government aerial photos for the Netherlands, France, Spain, Switzerland, Austria and Japan, with the satellite layer as the default there too. Save them per course like in the US (Japan shows live only).

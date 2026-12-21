@@ -19,6 +19,7 @@ import app.parforall.domain.geo.MapFraming
 import app.parforall.domain.geo.Ring
 import app.parforall.domain.imagery.ImagerySource
 import java.io.File
+import kotlin.math.ln
 import org.osmdroid.views.overlay.TilesOverlay
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.util.GeoPoint
@@ -75,7 +76,7 @@ fun HoleMapView(
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             isTilesScaledToDpi = true
             minZoomLevel = 12.0
-            maxZoomLevel = 20.5
+            maxZoomLevel = 22.5
         }
     }
     val dynamic = remember { mutableListOf<Overlay>() }
@@ -177,7 +178,8 @@ fun HoleMapView(
                 MapFraming.fit(
                     pts, bearing, m.width, m.height, scale.toDouble(),
                     // Room for hazard labels at the edges; closer in for the green.
-                    paddingPx = (52 * density).toInt(), maxZoom = if (focus != null) 20.5 else 19.0,
+                    paddingPx = (52 * density).toInt(),
+                    maxZoom = (if (focus != null) 20.5 else 19.0) + zoomBoost(m),
                 )?.let { f ->
                     m.controller.setZoom(if (pts.size >= 2) f.zoom else 17.5)
                     m.controller.setCenter(f.center.geo())
@@ -192,7 +194,27 @@ fun HoleMapView(
 private object HOLE
 
 /** Tiles for the street map and satellite; none for the drawn map, which paints its own ground. */
+/**
+ * How much deeper the zoom goes when tiles aren't enlarged for the screen's density, for the
+ * same view: log2(density), about 1.6 on a typical phone.
+ */
+private fun zoomBoost(m: MapView): Double =
+    if (m.isTilesScaledToDpi) 0.0 else ln(m.context.resources.displayMetrics.density.toDouble().coerceAtLeast(1.0)) / ln(2.0)
+
+/**
+ * Photos are drawn at the screen's full resolution, so the map uses the sharpest saved tiles;
+ * the street map stays enlarged so its labels are readable. The view is kept when this changes.
+ */
+private fun setPhotoResolution(m: MapView, layer: MapLayer) {
+    val full = layer == MapLayer.SATELLITE
+    if (m.isTilesScaledToDpi != full) return
+    val before = zoomBoost(m)
+    m.isTilesScaledToDpi = !full
+    if (m.isLayoutOccurred) m.controller.setZoom(m.zoomLevelDouble + zoomBoost(m) - before)
+}
+
 private fun applyLayer(m: MapView, layer: MapLayer, satellite: ImagerySource?) {
+    setPhotoResolution(m, layer)
     val source = when (layer) {
         MapLayer.COURSE -> null
         MapLayer.STREET -> MapSetup.osmTiles

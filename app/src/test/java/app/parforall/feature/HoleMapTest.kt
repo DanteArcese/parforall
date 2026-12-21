@@ -222,6 +222,22 @@ class HoleMapTest {
         c.photos.delete(course)
     }
 
+    @Test fun satellitePhotosAreDrawnAtFullScreenResolution() {
+        val c = testContainer()
+        var root: android.view.View? = null
+        val round = c.mapTestRound(US_TEE)
+        compose.setContent {
+            root = androidx.compose.ui.platform.LocalView.current.rootView
+            CompositionLocalProvider(LocalAppContainer provides c) { HoleMapScreen(round, 1, onBack = {}) }
+        }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Imagery: USGS", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        // Photos at full resolution (enlarged tiles looked blurry); the drawn and street maps stay enlarged.
+        compose.runOnIdle { assertThat(mapIn(root!!)!!.isTilesScaledToDpi).isFalse() }
+        compose.onNodeWithContentDescription("Map layer").performClick()
+        compose.onNodeWithText("Street map").performClick()
+        compose.waitUntil(5_000) { compose.runOnIdle { mapIn(root!!)!!.isTilesScaledToDpi } }
+    }
+
     private fun mapIn(v: android.view.View): org.osmdroid.views.MapView? = v as? org.osmdroid.views.MapView
         ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { mapIn(g.getChildAt(it)) } }
 }
