@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import app.parforall.feature.map.CoursePhotosCard
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +53,7 @@ fun CourseDetailScreen(
     extraActions: @Composable (CourseDetails) -> Unit = {},
 ) {
     val repo = LocalAppContainer.current.courses
+    val photos = LocalAppContainer.current.photos
     val details by remember(courseId) { repo.observeDetails(courseId) }.collectAsStateWithLifecycle(null)
     var confirmDelete by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -88,6 +90,7 @@ fun CourseDetailScreen(
                 Text("Play this course", Modifier.padding(start = 8.dp))
             }
             extraActions(d)
+            CoursePhotosCard(d)
             CourseCard(d)
             d.sortedTees.forEach { t ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -108,6 +111,7 @@ fun CourseDetailScreen(
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
+                    photos.delete(courseId)
                     scope.launch { repo.delete(courseId); onBack() }
                 }) { Text("Delete") }
             },

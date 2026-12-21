@@ -48,6 +48,7 @@ val US_TEE = LatLng(36.5627, -121.9497)
 val UK_TEE = LatLng(56.3433, -2.8030)
 
 @RunWith(AndroidJUnit4::class)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 class HoleMapTest {
     @get:Rule val compose = createComposeRule()
 
@@ -67,12 +68,12 @@ class HoleMapTest {
         compose.onNodeWithText("Course data © OpenStreetMap contributors").assertExists()
     }
 
-    @Test fun satelliteIsUsOnly() {
+    @Test fun satelliteNeedsAFreePhotoSource() {
         val c = testContainer()
         show(c, c.mapTestRound(UK_TEE))
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Course data © OpenStreetMap contributors")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Map layer").performClick()
-        compose.onNodeWithText("Satellite (US only)").assertIsNotEnabled()
+        compose.onNodeWithText("Satellite (not available here)").assertIsNotEnabled()
         compose.onNodeWithText("Street map").performClick()
         compose.waitUntil(5_000) { runBlocking { c.settings.current().mapLayer } == MapLayer.STREET }
         compose.onNodeWithText("© OpenStreetMap contributors").assertExists()
@@ -191,4 +192,45 @@ class HoleMapTest {
         compose.onNodeWithText("Delete shape").performClick()
         compose.waitUntil(5_000) { runBlocking { c.courses.features(course) }.none { it.edited } }
     }
+
+    @Test fun dutchCourseOpensOnDutchPhotos() {
+        val c = testContainer()
+        show(c, c.mapTestRound(NL_TEE))
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Beeldmateriaal Nederland", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Map layer").performClick()
+        compose.onNodeWithText("Save sharp photos for this course", substring = true).assertExists()
+    }
+
+    @Test fun savingSharpPhotosAddsThemToTheMap() {
+        val c = testContainer(photoHttp = fakePhotos())
+        val round = c.mapTestRound(US_TEE)
+        var root: android.view.View? = null
+        compose.setContent {
+            root = androidx.compose.ui.platform.LocalView.current.rootView
+            CompositionLocalProvider(LocalAppContainer provides c) { HoleMapScreen(round, 1, onBack = {}) }
+        }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Imagery: USGS", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Map layer").performClick()
+        compose.onNodeWithText("Save sharp photos for this course", substring = true).performClick()
+        val course = runBlocking { c.rounds.details(round)!!.round.courseId!! }
+        compose.waitUntil(60_000) { c.photos.saved(course) != null }
+        compose.waitUntil(5_000) {
+            compose.runOnIdle { mapIn(root!!)!!.overlays.any { it is org.osmdroid.views.overlay.TilesOverlay } }
+        }
+        compose.onNodeWithContentDescription("Map layer").performClick()
+        compose.onNodeWithText("Sharp photos saved on this phone").assertIsNotEnabled()
+        c.photos.delete(course)
+    }
+
+    private fun mapIn(v: android.view.View): org.osmdroid.views.MapView? = v as? org.osmdroid.views.MapView
+        ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { mapIn(g.getChildAt(it)) } }
+}
+
+val NL_TEE = LatLng(52.3720, 4.5560)
+
+/** A photo service that answers every request with a plain green image of the size asked for. */
+fun fakePhotos() = app.parforall.data.imagery.PhotoHttp { url ->
+    val (w, h) = Regex("size=(\\d+),(\\d+)").find(url)?.destructured?.let { (a, b) -> a.toInt() to b.toInt() } ?: (256 to 256)
+    val b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.rgb(60, 150, 70)) }
+    java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray()
 }

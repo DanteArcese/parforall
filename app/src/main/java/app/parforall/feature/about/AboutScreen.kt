@@ -41,6 +41,19 @@ const val GPL_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 const val OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
 const val USGS_URL = "https://www.usgs.gov/programs/national-geospatial-program/national-map"
 
+data class PhotoCredit(val title: String, val detail: String, val url: String)
+
+/** Aerial photo sources (see ImagerySources) and their licenses. */
+val PHOTO_CREDITS = listOf(
+    PhotoCredit("Aerial photos: USGS The National Map", "United States: USDA NAIP imagery from the U.S. Geological Survey (public domain).", USGS_URL),
+    PhotoCredit("Aerial photos: Beeldmateriaal Nederland / PDOK", "Netherlands, CC BY 4.0.", "https://www.pdok.nl/"),
+    PhotoCredit("Aerial photos: © IGN", "France, Licence Ouverte Etalab 2.0.", "https://geoservices.ign.fr/"),
+    PhotoCredit("Aerial photos: PNOA, CC BY 4.0 scne.es", "Spain, Instituto Geográfico Nacional.", "https://www.scne.es/"),
+    PhotoCredit("Aerial photos: © swisstopo", "Switzerland, free geodata of the Federal Office of Topography.", "https://www.swisstopo.admin.ch/en/terms-and-conditions"),
+    PhotoCredit("Aerial photos: Datenquelle basemap.at", "Austria, CC BY 4.0.", "https://basemap.at/en"),
+    PhotoCredit("Aerial photos: 国土地理院 (GSI Japan)", "Japan, GSI tiles (seamless aerial photos), shown live.", "https://maps.gsi.go.jp/development/ichiran.html"),
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
@@ -74,10 +87,9 @@ fun AboutScreen(onBack: () -> Unit) {
                 "© OpenStreetMap contributors",
                 "Course data, search and map tiles come from OpenStreetMap, available under the Open Database License (ODbL).",
             ) { openLink(context, OSM_COPYRIGHT_URL) }
-            Link(
-                "Aerial photos: USGS The National Map",
-                "Satellite layer in the continental US: USDA NAIP imagery from the U.S. Geological Survey.",
-            ) { openLink(context, USGS_URL) }
+            PHOTO_CREDITS.forEach { credit ->
+                Link(credit.title, credit.detail) { openLink(context, credit.url) }
+            }
 
             SectionHeader("Open-source libraries")
             LIBRARIES.forEach { lib ->

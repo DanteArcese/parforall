@@ -59,6 +59,9 @@ import app.parforall.domain.geo.LatLng
 import app.parforall.domain.geo.Rangefinder
 import app.parforall.domain.geo.RingMode
 import app.parforall.domain.geo.Rings
+import app.parforall.data.imagery.PhotoJob
+import app.parforall.domain.imagery.ImagerySources
+import app.parforall.domain.imagery.OfflinePhotos
 import app.parforall.feature.coursefix.PositionKind
 import app.parforall.feature.coursefix.SetPositionDialog
 import androidx.compose.material3.OutlinedButton
@@ -100,6 +103,12 @@ fun HoleMapScreen(roundId: Long, startHole: Int, onBack: (hole: Int) -> Unit) {
     val scope = rememberCoroutineScope()
     val here = geo?.greenCenter(hole) ?: geo?.tee(hole)
     val layer = MapStyle.layerFor(settings.mapLayer, here)
+    val photoSource = ImagerySources.forLocation(here)
+    val savedPhotos = rememberSavedPhotos(courseId)
+    val photoJob = container.photos.jobs.collectAsStateWithLifecycle().value[courseId]
+    val photoTarget = courseId?.let { id ->
+        geo?.let { g -> CoursePhotoTarget.of(id, here, g.features.flatMap { it.points } + g.holes.values.flatMap { listOfNotNull(it.tee, it.greenCenter) }) }
+    }
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val palette = MapStyle.palette(layer, MapStyle.drawnFor(settings.drawnStyle, dark, settings.highContrast))
 
@@ -125,12 +134,33 @@ fun HoleMapScreen(roundId: Long, startHole: Int, onBack: (hole: Int) -> Unit) {
                         MapLayer.entries.forEach { l ->
                             val available = l != MapLayer.SATELLITE || MapStyle.satelliteAvailable(here)
                             DropdownMenuItem(
-                                text = { Text(MapStyle.label(l) + if (available) "" else " (US only)") },
+                                text = { Text(MapStyle.label(l) + if (available) "" else " (not available here)") },
                                 leadingIcon = { RadioButton(selected = l == layer, onClick = null) },
                                 enabled = available,
                                 onClick = {
                                     layerMenu = false
                                     scope.launch { container.settings.setMapLayer(l) }
+                                },
+                            )
+                        }
+                        val t = photoTarget
+                        if (layer == MapLayer.SATELLITE && t != null && t.source.offline != OfflinePhotos.NONE) {
+                            val job = photoJob
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        when {
+                                            job is PhotoJob.Running -> "Saving sharp photos… ${if (job.total == 0) 0 else job.done * 100 / job.total}%"
+                                            job is PhotoJob.Failed -> "Saving photos failed. Try again"
+                                            savedPhotos != null -> "Sharp photos saved on this phone"
+                                            else -> "Save sharp photos for this course (${megabytes(t.estimateBytes)})"
+                                        },
+                                    )
+                                },
+                                enabled = job !is PhotoJob.Running && savedPhotos == null,
+                                onClick = {
+                                    layerMenu = false
+                                    container.photos.start(t.courseId, t.source, t.area)
                                 },
                             )
                         }
@@ -238,6 +268,8 @@ fun HoleMapScreen(roundId: Long, startHole: Int, onBack: (hole: Int) -> Unit) {
                     greenMarks = listOfNotNull(greenPoints?.front, greenPoints?.back),
                     holePath = g.featuresFor(hole).filter { it.type == FeatureType.HOLE_PATH }.flatMap { it.points },
                     trace = if (tracing) tracePoints else emptyList(),
+                    satellite = photoSource,
+                    savedPhotos = savedPhotos?.file,
                 ) }
                 if (courseId != null && !tracing) {
                     FilledTonalButton(
@@ -256,7 +288,7 @@ fun HoleMapScreen(roundId: Long, startHole: Int, onBack: (hole: Int) -> Unit) {
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
                     shape = MaterialTheme.shapes.extraSmall,
                 ) {
-                    Text(MapStyle.attribution(layer), Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.labelSmall)
+                    Text(MapStyle.attribution(layer, ImagerySources.byId(savedPhotos?.sourceId) ?: photoSource), Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.labelSmall)
                 }
             }
             Surface(tonalElevation = 3.dp) {

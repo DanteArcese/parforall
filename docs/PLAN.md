@@ -41,9 +41,11 @@ Milestones are in priority order; each item is a GitHub issue.
 - [x] #45 Drawn styles that follow light/dark mode (yardage book, bold flat, night, sunlight)
 - [x] #49 Map frames the selected hole; arrows step between holes
 - [x] #43 Trace missing fairways, bunkers, water and greens
+- [x] Sharper satellite: USGS NAIP saved per course; free national photos for NL, FR, ES, CH, AT, JP (approved 2026-12-21)
 
 ## Later (needs owner approval: new network destination or SDK)
 - "Plays like" distance from wind and elevation (needs a weather/elevation service).
-- Sharper satellite photos than the USGS zoom-16 tiles (needs another imagery source).
+- More countries' free aerial photos (each a new network destination), e.g. Belgium (Flanders) and German states (where the license allows).
+- Optional "use your own key" for commercial worldwide satellite photos.
 - Wear OS companion for distances on the wrist.
 - Practice sessions (range and putting drills).

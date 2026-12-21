@@ -2,6 +2,10 @@ package app.parforall
 
 import android.content.Context
 import app.parforall.data.db.ParForAllDatabase
+import app.parforall.data.imagery.PhotoDownloader
+import app.parforall.data.imagery.PhotoHttp
+import app.parforall.data.imagery.PhotoStore
+import app.parforall.data.imagery.UrlPhotoHttp
 import app.parforall.data.location.LocationProvider
 import app.parforall.data.osm.OsmClient
 import app.parforall.data.repo.ClubRepository
@@ -15,11 +19,13 @@ import app.parforall.update.UpdateManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
+import java.io.File
 
 /** Manual dependency container: one instance per process, created by [ParForAllApp]. */
 class AppContainer(
     context: Context,
     databaseFactory: (Context) -> ParForAllDatabase = ParForAllDatabase::create,
+    photoHttp: PhotoHttp = UrlPhotoHttp(),
 ) {
     private val appContext = context.applicationContext
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -35,4 +41,5 @@ class AppContainer(
     val updates = UpdateManager(appContext, settings, appScope)
     val osm = OsmClient()
     val location = LocationProvider(appContext)
+    val photos by lazy { PhotoDownloader(PhotoStore(File(appContext.filesDir, "course-photos")), photoHttp, appScope) }
 }
