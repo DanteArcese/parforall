@@ -4,6 +4,7 @@ Notable changes, newest first. Each release build is versioned `0.1.<build>`; en
 grouped by feature.
 
 ## 0.27.1 — Hole map fixes
+- **Saved sharp photos now show.** They were read from the phone in the background, but the map wasn't redrawn when they arrived, so it kept showing the blurry live layer until you moved the map.
 - A turned hole map no longer shows a strip of map below the distance panel.
 - The satellite credit says "(saved sharp photos)" when the course's saved photos are in use, so you can tell them from the live layer.
 
