@@ -54,6 +54,7 @@ fun CourseDetailScreen(
 ) {
     val repo = LocalAppContainer.current.courses
     val photos = LocalAppContainer.current.photos
+    val conditions = LocalAppContainer.current.conditions
     val details by remember(courseId) { repo.observeDetails(courseId) }.collectAsStateWithLifecycle(null)
     var confirmDelete by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -112,6 +113,7 @@ fun CourseDetailScreen(
                 TextButton(onClick = {
                     confirmDelete = false
                     photos.delete(courseId)
+                    conditions.delete(courseId)
                     scope.launch { repo.delete(courseId); onBack() }
                 }) { Text("Delete") }
             },

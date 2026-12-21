@@ -25,6 +25,10 @@ import app.parforall.data.location.Fix
 import app.parforall.domain.geo.GreenDistances
 import app.parforall.domain.geo.HoleAdvance
 import app.parforall.domain.geo.Rangefinder
+import app.parforall.domain.playslike.PlaysLike
+import app.parforall.domain.playslike.PlaysLikeDistance
+import app.parforall.domain.playslike.Weather
+import app.parforall.feature.playslike.PlaysLikeText
 
 /** What the rangefinder can show right now. */
 sealed interface GpsStatus {
@@ -44,6 +48,9 @@ fun RangefinderCard(
     onEnableGps: () -> Unit,
     onGoToHole: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    /** How far the green center plays, when plays-like distances are on. */
+    playsLike: PlaysLikeDistance? = null,
+    weather: Weather? = null,
     extra: @Composable () -> Unit = {},
 ) {
     val unit = if (yards) "yds" else "m"
@@ -74,12 +81,23 @@ fun RangefinderCard(
                         Distance("Center", Rangefinder.toUnits(d.center, yards), small = false)
                         Distance("Back", d.back?.let { Rangefinder.toUnits(it, yards) }, small = true)
                     }
+                    if (playsLike != null && PlaysLike.differs(playsLike)) {
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                "Plays like ${Rangefinder.toUnits(playsLike.total, yards)}",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(PlaysLikeText.breakdown(playsLike, yards), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         val q = HoleAdvance.quality(status.fix.accuracyMeters)
                         Box(Modifier.size(10.dp).background(q.color(), CircleShape))
                         val acc = status.fix.accuracyMeters?.let { " ±${Rangefinder.toUnits(it.toDouble(), yards)} $unit" }.orEmpty()
                         Text("GPS$acc · distances in $unit", style = MaterialTheme.typography.bodySmall)
                     }
+                    if (weather != null) Text(PlaysLikeText.weather(weather, yards), style = MaterialTheme.typography.bodySmall)
                     if (d.center > 1500) {
                         Text("You're a long way from this hole.", style = MaterialTheme.typography.bodySmall)
                     }

@@ -34,6 +34,7 @@ in-app updater installs).
 | `wmts.geo.admin.ch` | Aerial photos, Switzerland (swisstopo; live and saved per course) | tile coordinates | 2026-12-21 (owner approved free national photo sources) |
 | `mapsneu.wien.gv.at` | Aerial photos, Austria (basemap.at; live and saved per course) | tile coordinates | 2026-12-21 (owner approved free national photo sources) |
 | `cyberjapandata.gsi.go.jp` | Aerial photos, Japan (GSI; live only, not saved) | tile coordinates | 2026-12-21 (owner approved free national photo sources) |
+| `api.open-meteo.com` | Weather and ground heights for plays-like distances (can be turned off in Settings) | the course's location (weather: rounded to ~1 km; heights: a grid over the course), never the golfer's position | 2026-12-21 (owner chose plays-like distances needing this service) |
 
 Network code must send a generic `User-Agent` (`ParForAll-Android`) and no personal data.
 

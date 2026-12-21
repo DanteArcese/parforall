@@ -76,6 +76,12 @@ fun SettingsScreen(onOpenBag: () -> Unit = {}, onOpenPlayers: () -> Unit = {}, o
             checked = settings.autoAdvanceHoles,
         ) { scope.launch { repo.setAutoAdvance(it) } }
         SwitchRow(
+            label = "Plays-like distances",
+            supporting = "Adjusts distances for slope, wind and temperature. Gets the weather and ground heights " +
+                "for the course's location (never your own position) from Open-Meteo.",
+            checked = settings.playsLike,
+        ) { scope.launch { repo.setPlaysLike(it) } }
+        SwitchRow(
             label = "Keep screen on during a round",
             supporting = "Uses a little more battery; the screen still turns off when you leave the round",
             checked = settings.keepScreenOn,

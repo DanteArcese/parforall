@@ -52,6 +52,12 @@ val PHOTO_CREDITS = listOf(
     PhotoCredit("Aerial photos: © swisstopo", "Switzerland, free geodata of the Federal Office of Topography.", "https://www.swisstopo.admin.ch/en/terms-and-conditions"),
     PhotoCredit("Aerial photos: Datenquelle basemap.at", "Austria, CC BY 4.0.", "https://basemap.at/en"),
     PhotoCredit("Aerial photos: 国土地理院 (GSI Japan)", "Japan, GSI tiles (seamless aerial photos), shown live.", "https://maps.gsi.go.jp/development/ichiran.html"),
+    PhotoCredit("Weather data by Open-Meteo.com", "Weather and ground heights for plays-like distances, CC BY 4.0.", "https://open-meteo.com/"),
+    PhotoCredit(
+        "Ground heights: Copernicus DEM GLO-90",
+        "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA.",
+        "https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model",
+    ),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
