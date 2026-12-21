@@ -8,6 +8,8 @@ import org.osmdroid.tileprovider.modules.ArchiveFileFactory
 import org.osmdroid.tileprovider.modules.MapTileApproximater
 import org.osmdroid.tileprovider.modules.MapTileFileArchiveProvider
 import org.osmdroid.tileprovider.util.SimpleRegisterReceiver
+import org.osmdroid.tileprovider.util.SimpleInvalidationHandler
+import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.TilesOverlay
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.tileprovider.tilesource.TileSourcePolicy
@@ -53,12 +55,18 @@ object MapSetup {
      * Course photos saved on the phone (an MBTiles file), drawn over the live photos. Past the
      * saved zoom, tiles are enlarged; outside the course, the live layer shows through.
      */
-    fun savedPhotosOverlay(context: Context, file: File): TilesOverlay {
+    /**
+     * Saved photos drawn over [map]. Tiles are read from the file in the background; each one
+     * read redraws the map, or the photos only appear on the next pan or zoom.
+     */
+    fun savedPhotosOverlay(map: MapView, file: File): TilesOverlay {
+        val context = map.context
         val receiver = SimpleRegisterReceiver(context)
         val source = XYTileSource("course-photos-${file.name}", 0, 19, 256, ".jpg", arrayOf())
         val archive = MapTileFileArchiveProvider(receiver, source, arrayOf(ArchiveFileFactory.getArchiveFile(file)))
         val approximate = MapTileApproximater().apply { addProvider(archive) }
         val provider = MapTileProviderArray(source, receiver, arrayOf(archive, approximate))
+        provider.tileRequestCompleteHandlers.add(SimpleInvalidationHandler(map))
         return TilesOverlay(provider, context).apply {
             loadingBackgroundColor = android.graphics.Color.TRANSPARENT
             loadingLineColor = android.graphics.Color.TRANSPARENT

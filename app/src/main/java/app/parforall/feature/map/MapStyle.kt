@@ -45,10 +45,12 @@ object MapStyle {
         }
     }
 
-    fun attribution(layer: MapLayer, source: ImagerySource? = null): String = when (layer) {
+    /** [saved]: sharp photos saved on the phone are shown, which the credit says so it's easy to tell. */
+    fun attribution(layer: MapLayer, source: ImagerySource? = null, saved: Boolean = false): String = when (layer) {
         MapLayer.COURSE -> "Course data © OpenStreetMap contributors"
         MapLayer.STREET -> MapSetup.ATTRIBUTION
-        MapLayer.SATELLITE -> (source?.credit ?: "Imagery: no free photos here") + " · Course data © OpenStreetMap contributors"
+        MapLayer.SATELLITE -> (source?.credit ?: "Imagery: no free photos here") + (if (saved && source != null) " (saved sharp photos)" else "") +
+            " · Course data © OpenStreetMap contributors"
     }
 
     fun label(layer: MapLayer): String = when (layer) {
