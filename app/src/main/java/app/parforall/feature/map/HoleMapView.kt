@@ -112,7 +112,7 @@ fun HoleMapView(
         if (photosKey[0] != key) {
             photosKey[0] = key
             photos[0]?.let { m.overlays.remove(it); it.onDetach(m) }
-            photos[0] = photoFile?.let { MapSetup.savedPhotosOverlay(m.context, it) }
+            photos[0] = photoFile?.let { MapSetup.savedPhotosOverlay(m, it) }
         }
         if (drawn[0] != layer || drawn[1] != palette || drawn[2] !== features) {
             drawn[0] = layer

@@ -2,6 +2,7 @@ package app.parforall.feature
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -219,6 +220,7 @@ class HoleMapTest {
         }
         compose.onNodeWithContentDescription("Map layer").performClick()
         compose.onNodeWithText("Sharp photos saved on this phone").assertIsNotEnabled()
+        compose.onNodeWithText("Imagery: USGS", substring = true).assertTextContains("(saved sharp photos)", substring = true)
         c.photos.delete(course)
     }
 
