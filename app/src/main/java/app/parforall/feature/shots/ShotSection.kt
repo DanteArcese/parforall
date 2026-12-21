@@ -55,25 +55,19 @@ val Lie.label: String get() = when (this) {
 @Composable
 fun ShotSection(
     d: RoundDetails, hole: Int, fix: Fix?, greenCenter: LatLng?, greenMeters: Double?, yards: Boolean,
+    /** How far the green plays (slope, wind, temperature), when known: clubs are picked for this. */
+    playsMeters: Double? = null,
     trailing: @Composable () -> Unit = {},
 ) {
     val c = LocalAppContainer.current
     val scope = rememberCoroutineScope()
     val unit = if (yards) "yds" else "m"
-    val distances by remember { c.shots.observeClubDistances() }.collectAsStateWithLifecycle(emptyList())
     val me = d.me ?: return
     val shots = me.shots.filter { it.holeNumber == hole }.sortedBy { it.sequence }
     var marking by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (greenMeters != null) {
-            ClubStats.suggest(distances, greenMeters)?.let { club ->
-                Text(
-                    "Usually ${club.clubName} (avg ${ClubStats.rounded(club.average, yards)} $unit)",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-        }
+        ClubSuggestion(rememberClubReaches(), playsMeters ?: greenMeters, yards)
         if (shots.isNotEmpty()) {
             val measured = ShotDistances.measure(shots.map { it.toMarked() }, greenCenter).associateBy { it.shot.id }
             shots.forEach { s ->
