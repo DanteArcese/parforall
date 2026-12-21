@@ -29,7 +29,7 @@ class SavedPhotosOverlayTest {
         }
     }
 
-    /** Saved tiles are read in the background; the map must redraw when they arrive (#60). */
+    /** Saved tiles are read in the background; the map must redraw when they arrive (#61). */
     @Test fun mapRedrawsWhenSavedPhotosFinishLoading() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val at = GeoPoint(41.94, -71.37)
