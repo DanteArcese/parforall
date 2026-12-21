@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification icon: the Par For All pin flag, one color. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M10,3h1.6v15h-1.6z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M11.6,3L19,6.2L11.6,9.4z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M4,19.5a7,2 0,1 0,14 0a7,2 0,1 0,-14 0z" />
+</vector>

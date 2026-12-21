@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parforall.BuildConfig
+import app.parforall.feature.lockscreen.DistanceService
 import app.parforall.data.settings.DistanceUnit
 import app.parforall.data.settings.UserSettings
 import app.parforall.ui.LocalAppContainer
@@ -81,6 +82,15 @@ fun SettingsScreen(onOpenBag: () -> Unit = {}, onOpenPlayers: () -> Unit = {}, o
                 "for the course's location (never your own position) from Open-Meteo.",
             checked = settings.playsLike,
         ) { scope.launch { repo.setPlaysLike(it) } }
+        SwitchRow(
+            label = "Distances on the lock screen",
+            supporting = "During a round with GPS distances on, front, center and back stay in a notification you can see " +
+                "without unlocking. GPS stays on until the round ends or you tap Stop.",
+            checked = settings.lockScreenDistances,
+        ) { on ->
+            scope.launch { repo.setLockScreenDistances(on) }
+            if (!on) DistanceService.stop(context)
+        }
         SwitchRow(
             label = "Keep screen on during a round",
             supporting = "Uses a little more battery; the screen still turns off when you leave the round",

@@ -3,6 +3,11 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.29 — Distances on the lock screen (#58)
+- During a round with GPS distances on, a notification shows the hole and front, center and back of the green (and how it plays), so you can read them on the lock screen without unlocking.
+- **◀ Hole** and **Hole ▶** in the notification change the hole; tap it to open the round. It stops by itself when the round is finished or discarded, from its **Stop** button, or after 8 hours.
+- Turn it off in Settings → Distances on the lock screen. Android 13 and later asks once for permission to show notifications. Your position stays on the phone.
+
 ## 0.28.1 — Hole map fixes (#61)
 - **Saved sharp photos now show.** They were read from the phone in the background, but the map wasn't redrawn when they arrived, so it kept showing the blurry live layer until you moved the map.
 - A turned hole map no longer shows a strip of map below the distance panel.

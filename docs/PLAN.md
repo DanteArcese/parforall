@@ -46,7 +46,7 @@ Milestones are in priority order; each item is a GitHub issue.
 ## M8 Smarter on the course
 - [x] #56 Plays-like distances: slope, wind and temperature (Open-Meteo, approved 2026-12-21)
 - [x] #57 Club suggestions from your bag and the plays-like distance
-- [ ] #58 Distances on the lock screen
+- [x] #58 Distances on the lock screen
 
 ## Later (needs owner approval: new network destination or SDK)
 - More countries' free aerial photos (each a new network destination), e.g. Belgium (Flanders) and German states (where the license allows).
