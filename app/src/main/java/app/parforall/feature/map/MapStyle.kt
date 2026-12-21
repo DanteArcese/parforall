@@ -3,7 +3,8 @@ package app.parforall.feature.map
 import app.parforall.data.settings.DrawnStyle
 import app.parforall.data.settings.MapLayer
 import app.parforall.domain.geo.LatLng
-import app.parforall.domain.geo.UsCoverage
+import app.parforall.domain.imagery.ImagerySource
+import app.parforall.domain.imagery.ImagerySources
 
 private fun argb(a: Int, r: Int, g: Int, b: Int) = (a shl 24) or (r shl 16) or (g shl 8) or b
 
@@ -11,8 +12,8 @@ object MapStyle {
     /** Shown while tiles load: dark and plain, so there's no flashing grid. */
     val LOADING = argb(255, 38, 50, 40)
 
-    /** Satellite photos exist only for the continental US. */
-    fun satelliteAvailable(at: LatLng?): Boolean = at != null && UsCoverage.contains(at)
+    /** Satellite photos exist where a free source covers the course (see ImagerySources). */
+    fun satelliteAvailable(at: LatLng?): Boolean = ImagerySources.forLocation(at) != null
 
     /** The saved choice, or satellite where photos exist and the drawn map elsewhere. */
     fun layerFor(saved: MapLayer?, at: LatLng?): MapLayer {
@@ -44,10 +45,10 @@ object MapStyle {
         }
     }
 
-    fun attribution(layer: MapLayer): String = when (layer) {
+    fun attribution(layer: MapLayer, source: ImagerySource? = null): String = when (layer) {
         MapLayer.COURSE -> "Course data © OpenStreetMap contributors"
         MapLayer.STREET -> MapSetup.ATTRIBUTION
-        MapLayer.SATELLITE -> "Imagery: USGS The National Map, USDA NAIP · Course data © OpenStreetMap contributors"
+        MapLayer.SATELLITE -> (source?.credit ?: "Imagery: no free photos here") + " · Course data © OpenStreetMap contributors"
     }
 
     fun label(layer: MapLayer): String = when (layer) {

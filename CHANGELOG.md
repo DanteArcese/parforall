@@ -3,6 +3,11 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.26 — Sharper satellite photos
+- **US:** save a course's USGS NAIP aerial photos on your phone (30–60 cm per pixel, several times sharper than before). Greens, bunkers and mowing lines are clear. From the course screen or the hole map's layer menu; about 5–15 MB per course, best on Wi-Fi.
+- **More countries:** free government aerial photos for the Netherlands, France, Spain, Switzerland, Austria and Japan, with the satellite layer as the default there too. Save them per course like in the US (Japan shows live only).
+- Saved photos work without signal on the course, and show under the course drawing; around the course the live layer fills in.
+
 ## 0.25 — Trace missing shapes (#43)
 - **Trace** on the hole map: pick green, tee, fairway, bunker, water or penalty area, tap points around its edge (Undo point if you slip), then Finish. Satellite works best.
 - Traced shapes are saved with the course for that hole and count right away: hazard carries, the green's front and back, and the drawn map all use them.

@@ -17,6 +17,9 @@ import app.parforall.domain.geo.Geo
 import app.parforall.domain.geo.LatLng
 import app.parforall.domain.geo.MapFraming
 import app.parforall.domain.geo.Ring
+import app.parforall.domain.imagery.ImagerySource
+import java.io.File
+import org.osmdroid.views.overlay.TilesOverlay
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
@@ -36,6 +39,8 @@ private fun GeoPoint.latLng() = LatLng(latitude, longitude)
  * points (the green); without it, it frames the whole hole. [greenMarks] are the front and back
  * of the green. [holePath] is this hole's centerline: the map frames this hole only, though
  * the whole course is drawn. [trace] is a shape being traced, drawn as an outline with its points.
+ * On the satellite layer, [satellite] supplies live photos and [savedPhotos] (a course's photos
+ * saved on the phone) are drawn over them.
  */
 @Composable
 fun HoleMapView(
@@ -56,6 +61,8 @@ fun HoleMapView(
     greenMarks: List<LatLng> = emptyList(),
     holePath: List<LatLng> = emptyList(),
     trace: List<LatLng> = emptyList(),
+    satellite: ImagerySource? = null,
+    savedPhotos: File? = null,
 ) {
     val context = LocalContext.current
     val tap = rememberUpdatedState(onTap)
@@ -77,10 +84,13 @@ fun HoleMapView(
     val targetMarker = remember { arrayOfNulls<Marker>(1) }
     val dragging = remember { booleanArrayOf(false) }
     val framed = remember { arrayOfNulls<Any>(1) } // the focus last framed, or HOLE
+    val tiles = remember { arrayOfNulls<Any>(2) } // layer and photo source shown
+    val photos = remember { arrayOfNulls<TilesOverlay>(1) }
+    val photosKey = remember { arrayOfNulls<Any>(1) }
 
     DisposableEffect(map) {
         map.onResume()
-        onDispose { map.onPause(); map.onDetach() }
+        onDispose { photos[0]?.onDetach(map); map.onPause(); map.onDetach() }
     }
 
     AndroidView(factory = { map }, modifier = modifier, update = { m ->
@@ -91,7 +101,18 @@ fun HoleMapView(
                 override fun longPressHelper(p: GeoPoint): Boolean = longPress.value?.let { it(p.latLng()); true } ?: false
             }))
         }
-        if (drawn[0] != layer) applyLayer(m, layer)
+        if (tiles[0] != layer || tiles[1] != satellite?.id) {
+            tiles[0] = layer
+            tiles[1] = satellite?.id
+            applyLayer(m, layer, satellite)
+        }
+        val photoFile = savedPhotos?.takeIf { layer == MapLayer.SATELLITE }
+        val key = photoFile?.let { it.path to it.lastModified() }
+        if (photosKey[0] != key) {
+            photosKey[0] = key
+            photos[0]?.let { m.overlays.remove(it); it.onDetach(m) }
+            photos[0] = photoFile?.let { MapSetup.savedPhotosOverlay(m.context, it) }
+        }
         if (drawn[0] != layer || drawn[1] != palette || drawn[2] !== features) {
             drawn[0] = layer
             drawn[1] = palette
@@ -121,6 +142,8 @@ fun HoleMapView(
         green?.let { dynamic += dot(m, it, palette.pin) }
         me?.let { dynamic += dot(m, it, palette.me) }
         m.overlays.addAll(dynamic)
+
+        photos[0]?.let { m.overlays.remove(it); m.overlays.add(0, it) } // under the course drawing
 
         if (target == null) {
             targetMarker[0]?.let { m.overlays.remove(it) }
@@ -169,14 +192,14 @@ fun HoleMapView(
 private object HOLE
 
 /** Tiles for the street map and satellite; none for the drawn map, which paints its own ground. */
-private fun applyLayer(m: MapView, layer: MapLayer) {
-    when (layer) {
-        MapLayer.COURSE -> m.overlayManager.tilesOverlay.isEnabled = false
-        MapLayer.STREET, MapLayer.SATELLITE -> {
-            m.setTileSource(if (layer == MapLayer.STREET) MapSetup.osmTiles else MapSetup.usgsImagery)
-            m.overlayManager.tilesOverlay.isEnabled = true
-        }
+private fun applyLayer(m: MapView, layer: MapLayer, satellite: ImagerySource?) {
+    val source = when (layer) {
+        MapLayer.COURSE -> null
+        MapLayer.STREET -> MapSetup.osmTiles
+        MapLayer.SATELLITE -> satellite?.let(MapSetup::satelliteTiles)
     }
+    if (source != null) m.setTileSource(source)
+    m.overlayManager.tilesOverlay.isEnabled = source != null
     m.overlayManager.tilesOverlay.loadingBackgroundColor = MapStyle.LOADING
     m.overlayManager.tilesOverlay.loadingLineColor = MapStyle.LOADING
 }

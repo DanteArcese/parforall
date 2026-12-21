@@ -27,6 +27,13 @@ in-app updater installs).
 | `nominatim.openstreetmap.org` | Search golf courses by name | the typed search text | 2026-12-20 (owner chose OpenStreetMap course data) |
 | `tile.openstreetmap.org` | Map tiles for the hole map | tile coordinates of the viewed area | 2026-12-20 (owner chose OpenStreetMap maps) |
 | `basemap.nationalmap.gov` | USGS aerial photos (Satellite layer on the hole map, continental US) | tile coordinates of the viewed area | 2026-12-20 (owner approved USGS imagery) |
+| `imagery.nationalmap.gov` | USGS NAIP aerial photos saved per course (US), on the golfer's request | the course's area (map coordinates) | 2026-12-21 (owner approved NAIP per-course download) |
+| `service.pdok.nl` | Aerial photos, Netherlands (live and saved per course) | tile coordinates | 2026-12-21 (owner approved free national photo sources) |
+| `data.geopf.fr` | Aerial photos, France (IGN; live and saved per course) | tile coordinates | 2026-12-21 (owner approved free national photo sources) |
+| `www.ign.es` | Aerial photos, Spain (PNOA; live and saved per course) | tile coordinates | 2026-12-21 (owner approved free national photo sources) |
+| `wmts.geo.admin.ch` | Aerial photos, Switzerland (swisstopo; live and saved per course) | tile coordinates | 2026-12-21 (owner approved free national photo sources) |
+| `mapsneu.wien.gv.at` | Aerial photos, Austria (basemap.at; live and saved per course) | tile coordinates | 2026-12-21 (owner approved free national photo sources) |
+| `cyberjapandata.gsi.go.jp` | Aerial photos, Japan (GSI; live only, not saved) | tile coordinates | 2026-12-21 (owner approved free national photo sources) |
 
 Network code must send a generic `User-Agent` (`ParForAll-Android`) and no personal data.
 
