@@ -76,6 +76,8 @@ import kotlinx.coroutines.launch
 import app.parforall.domain.playslike.PlaysLike
 import app.parforall.feature.playslike.PlaysLikeText
 import app.parforall.feature.playslike.rememberPlaysLike
+import app.parforall.feature.shots.ClubSuggestion
+import app.parforall.feature.shots.rememberClubReaches
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -109,6 +111,7 @@ fun HoleMapScreen(roundId: Long, startHole: Int, onBack: (hole: Int) -> Unit) {
     val photoSource = ImagerySources.forLocation(here)
     val savedPhotos = rememberSavedPhotos(courseId)
     val playsLike = rememberPlaysLike(courseId, geo)
+    val reaches = rememberClubReaches()
     val photoJob = container.photos.jobs.collectAsStateWithLifecycle().value[courseId]
     val photoTarget = courseId?.let { id ->
         geo?.let { g -> CoursePhotoTarget.of(id, here, g.features.flatMap { it.points } + g.holes.values.flatMap { listOfNotNull(it.tee, it.greenCenter) }) }
@@ -348,10 +351,12 @@ fun HoleMapScreen(roundId: Long, startHole: Int, onBack: (hole: Int) -> Unit) {
                                 .joinToString(" · ", prefix = "Green: "),
                         )
                     }
-                    val plan = from?.let { a -> (target ?: green)?.let { b -> playsLike?.distance(a, b) } }
+                    val aim = from?.let { a -> (target ?: green)?.let { b -> a to b } }
+                    val plan = aim?.let { (a, b) -> playsLike?.distance(a, b) }
                     if (plan != null && PlaysLike.differs(plan)) {
                         Text("Plays like: ${PlaysLikeText.breakdown(plan, yards)}", style = MaterialTheme.typography.bodySmall)
                     }
+                    if (aim != null) ClubSuggestion(reaches, plan?.total ?: Geo.distance(aim.first, aim.second), yards)
                     playsLike?.weather?.let { Text(PlaysLikeText.weather(it, yards), style = MaterialTheme.typography.bodySmall) }
                     val p = pressed
                     if (courseId != null && p != null) {

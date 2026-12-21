@@ -3,6 +3,10 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.28 — Club suggestions (#57)
+- The GPS card and the hole map suggest a club for the shot, picked for how far it **plays** (slope, wind, temperature): "Club: 7 Iron (your avg 150 yds)". When the shot sits between two clubs, both are named ("7 Iron or 8 Iron").
+- Uses your own average once you've marked 3 shots with a club (My Bag); until then, typical distances for a mid-handicap golfer, labeled as such.
+
 ## 0.27 — Plays-like distances (#56)
 - Distances now say how far the shot **plays**: uphill adds and downhill takes off, a headwind adds more than a tailwind takes off, and cold air plays longer than warm. On the GPS card under the center number ("Plays like 156" with the reasons), and on the hole map for the target and the green.
 - The current wind and temperature show under the distances and refresh every 15 minutes.
