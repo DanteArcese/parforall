@@ -227,7 +227,9 @@ fun PlayRoundScreen(
                             if (gpsAllowed) {
                                 ShotSection(
                                     d, hole, fix, g.greenCenter(hole),
-                                    (status as? GpsStatus.Live)?.distances?.center, yards, trailing = mapButton,
+                                    (status as? GpsStatus.Live)?.distances?.center, yards,
+                                    playsMeters = (status as? GpsStatus.Live)?.let { playsLike?.distance(it.fix.position, g.greenCenter(hole)!!)?.total },
+                                    trailing = mapButton,
                                 )
                             } else {
                                 mapButton()

@@ -51,6 +51,8 @@ class PlaysLikeFlowTest {
         compose.onNodeWithText("Tee → green center: 383 yds · plays 445", substring = true).assertExists()
         compose.onNodeWithText("Plays like: uphill +19 · into wind +43").assertExists()
         compose.onNodeWithText("Wind 11 mph from N · 70°F").assertExists()
+        // Nothing in the bag reaches 445: the longest club, at its typical distance.
+        compose.onNodeWithText("Club: Driver (typical 220 yds)").assertExists()
         // Only the course's area was sent: no request names anywhere but around the course.
         meteo.urls.forEach { assertThat(it).startsWith("https://api.open-meteo.com/v1/") }
     }
@@ -71,6 +73,26 @@ class PlaysLikeFlowTest {
         show(c, c.mapTestRound(UK_TEE))
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Tee → green center: 383 yds. Tap", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         assertThat(compose.onAllNodes(hasText("Wind", substring = true)).fetchSemanticsNodes()).isEmpty()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Club: Driver", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun clubIsPickedForHowTheShotPlaysWithYourOwnDistances() {
+        val c = testContainer(conditionsHttp = FakeOpenMeteo(height = { (it.lat - UK_TEE.lat) * 111_195.0 * 0.05 }))
+        val round = c.mapTestRound(UK_TEE)
+        runBlocking {
+            // Three driver shots of 330 m: enough for an own average.
+            val bag = c.shots.bag()
+            val other = c.mapTestRound(LatLng(UK_TEE.lat + 0.05, UK_TEE.lon))
+            val rp = c.rounds.details(other)!!.players.first().player.id
+            val driver = bag.first { it.name == "Driver" }
+            listOf(1, 2, 3).forEach { h ->
+                c.shots.mark(rp, h, LatLng(UK_TEE.lat + 0.05, UK_TEE.lon + h * 0.01), driver, app.parforall.data.db.Lie.TEE)
+                c.shots.mark(rp, h, LatLng(UK_TEE.lat + 0.05 + 330 / 111_195.0, UK_TEE.lon + h * 0.01), bag.first { it.name == "SW" }, app.parforall.data.db.Lie.FAIRWAY)
+            }
+        }
+        show(c, round)
+        // 350 m plays 367.5 m uphill (calm, 70 °F): still the driver, now with its own average (361 yds).
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Club: Driver (your avg 361 yds)")).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test fun rangefinderShowsPlaysLikeUnderTheCenter() {
