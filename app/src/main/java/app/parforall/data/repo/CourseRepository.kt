@@ -91,6 +91,9 @@ class CourseRepository(private val db: ParForAllDatabase) {
         }
     }
 
+    /** Corrects green centers that an earlier version took from a mapped flag. */
+    suspend fun recenterGreens(): Int = db.withTransaction { dao.recenterGreens() }
+
     suspend fun delete(id: Long) = dao.deleteCourse(id)
 
     /** Saves a downloaded course, or updates the existing copy keeping your edits and tees. */

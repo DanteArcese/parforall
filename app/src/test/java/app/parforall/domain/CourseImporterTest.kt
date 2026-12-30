@@ -37,13 +37,13 @@ class CourseImporterTest {
         assertThat(course.notes.any { it.startsWith("Stroke indexes aren't all") }).isTrue()
     }
 
-    @Test fun greenCenterUsesPinThenCentroidThenLineEnd() {
+    @Test fun greenCenterIsMiddleOfGreenThenLineEnd() {
         val h1 = course.holes[0]
         val h2 = course.holes[1]
         val h4 = course.holes[3]
-        // Pin is 3 m east of the green's center on hole 1.
+        // Hole 1 has a flag mapped 3 m east of the green's center; flags move, so it is ignored.
         val green1 = course.features.first { it.kind == OsmFeatureKind.GREEN && it.holeNumber == 1 }
-        assertThat(Geo.distance(h1.greenCenter!!, Geo.centroid(green1.points)!!)).isWithin(0.5).of(3.0)
+        assertThat(Geo.distance(h1.greenCenter!!, Geo.centroid(green1.points)!!)).isLessThan(0.1)
         val green2 = course.features.first { it.kind == OsmFeatureKind.GREEN && it.holeNumber == 2 }
         assertThat(Geo.distance(h2.greenCenter!!, Geo.centroid(green2.points)!!)).isLessThan(0.5)
         assertThat(course.features.none { it.kind == OsmFeatureKind.GREEN && it.holeNumber == 4 }).isTrue()

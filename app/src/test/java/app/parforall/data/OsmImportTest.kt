@@ -1,8 +1,10 @@
 package app.parforall.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.parforall.data.backup.BackupRepository
 import app.parforall.data.db.CourseSource
 import app.parforall.data.db.FeatureType
+import app.parforall.data.db.HoleEntity
 import app.parforall.data.osm.OsmClient
 import app.parforall.data.osm.OsmNetworkException
 import app.parforall.data.repo.CourseRepository
@@ -112,6 +114,34 @@ class OsmImportTest {
         assertThat(after.sortedHoles[0].greenCenter).isEqualTo(mine)
         assertThat(after.sortedTees.single().name).isEqualTo("Blue")
         assertThat(repo.features(id).count { it.type == FeatureType.GREEN }).isEqualTo(8) // replaced, not doubled
+        db.close()
+    }
+
+    @Test fun savedFlagPositionsAreCorrectedButYourGreensStay() = runTest {
+        val db = inMemoryDb()
+        val repo = CourseRepository(db)
+        val id = repo.saveImported(client.download("way", 100))
+        val right = repo.details(id)!!.sortedHoles
+        assertThat(repo.recenterGreens()).isEqualTo(0) // fresh downloads are already right
+
+        fun HoleEntity.off() = copy(greenLat = greenLat!! + 0.00005)
+        repo.updateHole(right[0].off()) // an old flag position
+        repo.updateHole(right[1].off().copy(greenEdited = true)) // placed by the golfer
+        repo.updateHole(right[3].off()) // no green outline mapped
+        val backup = BackupRepository(db).export("test")
+
+        assertThat(repo.recenterGreens()).isEqualTo(1)
+        val after = repo.details(id)!!.sortedHoles
+        assertThat(after[0]).isEqualTo(right[0])
+        assertThat(after[1].greenCenter).isEqualTo(right[1].off().greenCenter)
+        assertThat(after[3].greenCenter).isEqualTo(right[3].off().greenCenter)
+        assertThat(repo.recenterGreens()).isEqualTo(0)
+
+        // Restoring a backup made before the fix corrects it too.
+        BackupRepository(db).apply(backup)
+        val restored = repo.details(id)!!.sortedHoles
+        assertThat(restored[0].greenCenter).isEqualTo(right[0].greenCenter)
+        assertThat(restored[1].greenCenter).isEqualTo(right[1].off().greenCenter)
         db.close()
     }
 }
