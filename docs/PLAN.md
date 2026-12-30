@@ -47,6 +47,7 @@ Milestones are in priority order; each item is a GitHub issue.
 - [x] #56 Plays-like distances: slope, wind and temperature (Open-Meteo, approved 2026-12-21)
 - [x] #57 Club suggestions from your bag and the plays-like distance
 - [x] #58 Distances on the lock screen
+- [x] #66 Center distances use the middle of the green, not a mapped flag
 
 ## M9 Practice
 - [x] #64 Practice sessions: putting, short game and range drills with progress

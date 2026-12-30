@@ -102,7 +102,7 @@ object OverpassQueries {
            |$osmType($osmId)->.c;
            |.c out center tags;
            |.c map_to_area->.a;
-           |(way["golf"](area.a);node["golf"="pin"](area.a);relation["golf"](area.a);way["natural"="water"](area.a););
+           |(way["golf"](area.a);relation["golf"](area.a);way["natural"="water"](area.a););
            |out geom tags;""".trimMargin()
     }
 }

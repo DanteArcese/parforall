@@ -3,6 +3,10 @@
 Notable changes, newest first. Each release build is versioned `0.1.<build>`; entries below are
 grouped by feature.
 
+## 0.30.1 — Center of the green (#66)
+- **Center distances use the middle of the green.** On holes where OpenStreetMap has a flag mapped, the app used the flag's position as the center. Flags move, so the center, plays-like distance and club suggestion could be off by several yards.
+- Courses already on your phone are corrected when you open the app, and restored backups are too. Greens you placed yourself stay where you put them.
+
 ## 0.30 — Practice sessions (#64)
 - **Practice** (from the Play screen): pick a drill and count each ball with big ✓ and ✗ buttons; Undo fixes a mis-tap.
   - Putting: short putts, a distance ladder and lag putting.

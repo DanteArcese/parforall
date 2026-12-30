@@ -33,7 +33,6 @@ object CourseImporter {
 
         val greens = elements.filter { it.golf == "green" && it.geometry.size >= 3 }
         val tees = elements.filter { it.golf == "tee" && it.geometry.isNotEmpty() }
-        val pins = elements.filter { it.golf == "pin" && it.type == "node" }.mapNotNull { it.geometry.firstOrNull() }
 
         val features = mutableListOf<ImportedFeature>()
         val holes = (1..holeCount).map { n ->
@@ -44,8 +43,8 @@ object CourseImporter {
                 greens.firstOrNull { Geo.contains(it.geometry, e) }
                     ?: greens.minByOrNull { Geo.distanceToArea(e, it.geometry) }?.takeIf { Geo.distanceToArea(e, it.geometry) <= GREEN_MATCH_M }
             }
-            val pin = green?.let { g -> pins.firstOrNull { Geo.contains(g.geometry, it) } }
-            val greenCenter = pin ?: green?.let { Geo.centroid(it.geometry) } ?: end
+            // Mapped flags (golf=pin) are ignored: they move, the middle of the green does not.
+            val greenCenter = green?.let { Geo.centroid(it.geometry) } ?: end
             if (path != null) features += ImportedFeature(n, OsmFeatureKind.HOLE_PATH, path.geometry, closed = false)
             if (green != null) features += ImportedFeature(n, OsmFeatureKind.GREEN, green.geometry, closed = true)
 

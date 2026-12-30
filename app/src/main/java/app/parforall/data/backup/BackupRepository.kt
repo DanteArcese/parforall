@@ -3,6 +3,7 @@ package app.parforall.data.backup
 import androidx.room.withTransaction
 import app.parforall.data.db.CourseEntity
 import app.parforall.data.db.ParForAllDatabase
+import app.parforall.data.repo.recenterGreens
 import app.parforall.data.db.PlayerEntity
 import app.parforall.data.db.RoundEntity
 
@@ -126,6 +127,7 @@ class BackupRepository(private val db: ParForAllDatabase) {
                     courses.insertFeatures(cb.features.map { it.copy(id = 0, courseId = id) })
                 }
             }
+            courses.recenterGreens() // backups from earlier versions can hold flag positions
 
             b.rounds.forEach { rb ->
                 m.round(rb.round)?.let { rounds.deleteRound(it.id) }
